@@ -1,0 +1,11 @@
+{
+    "lang": "Zig",
+    "results": [
+        {
+            "id": 1,
+            "title": "Day 1: Dusty Shed",
+            "part_one": 0.030445,
+            "part_two": 0.032662
+        }
+    ]
+}
