@@ -9,6 +9,10 @@ pub const Vec2 = struct {
 
     pub const Zero = Vec2{ .x = 0, .y = 0 };
 
+    pub fn from(x: anytype, y: anytype) Vec2 {
+        return .{ .x = @intCast(x), .y = @intCast(y) };
+    }
+
     pub fn translate(self: Vec2, other: Vec2) Vec2 {
         return .{ .x = self.x + other.x, .y = self.y + other.y };
     }

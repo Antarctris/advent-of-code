@@ -2,3 +2,4 @@
 |---------------------------------------------------------------|:-----:|-----------:|-----------:|
 | [Day 1: Dusty Shed](src/solutions/day01.zig)                  |  ⭐⭐ |      0.030 |      0.033 |
 | [Day 2: Fulminating Farmland](src/solutions/day02.zig)        |  ⭐⭐ |      0.017 |      0.011 |
+| [Day 3: Foggy Forest](src/solutions/day03.zig)                |  ⭐⭐ |      0.317 |    172.266 |
