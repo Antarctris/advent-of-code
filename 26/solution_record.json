@@ -18,6 +18,12 @@
             "title": "Day 3: Foggy Forest",
             "part_one": 0.31705,
             "part_two": 172.265539
+        },
+        {
+            "id": 4,
+            "title": "Day 4: Perilous Pier",
+            "part_one": 0.19928,
+            "part_two": 0.237655
         }
     ]
 }
