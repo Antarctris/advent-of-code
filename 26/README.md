@@ -4,3 +4,4 @@
 | [Day 2: Fulminating Farmland](src/solutions/day02.zig)        |  ⭐⭐ |      0.017 |      0.011 |
 | [Day 3: Foggy Forest](src/solutions/day03.zig)                |  ⭐⭐ |      0.317 |    172.266 |
 | [Day 4: Perilous Pier](src/solutions/day04.zig)               |  ⭐⭐ |      0.199 |      0.238 |
+| [Day 5: Rhythmix Factory](src/solutions/day05.zig)            |  ⭐⭐ |      0.029 |      0.002 |
