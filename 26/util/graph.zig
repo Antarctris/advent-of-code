@@ -11,13 +11,10 @@ pub const ResultType = enum {
     all_routes,
 };
 
-/// `heuristicFn` is optional: with `null`, `a_star` orders by cost only (= `dijkstra`).
 pub fn Graph(
     comptime T: type,
     comptime Context: type,
     comptime adjacencyFn: fn (context: Context, adjacency_buf: []struct { T, u64 }, a: T) []struct { T, u64 },
-    comptime heuristicFn: ?fn (context: Context, a: T) u64,
-    comptime isEndFn: fn (context: Context, a: T) bool,
 ) type {
     return struct {
         const Self = @This();
@@ -42,7 +39,8 @@ pub fn Graph(
         /// - `cost`: cost of the cheapest route
         /// - `route`: one cheapest route
         /// - `routes`: all cheapest routes
-        /// - `all_routes`: every loop-free route, regardless of cost (exhaustive DFS, exponential!)
+        /// - `all_routes`: every loop-free route, regardless of cost. Only returned by `allRoutes`;
+        ///   `a_star`/`dijkstra` reject it at compile time.
         pub const Result = union(ResultType) {
             cost: u64,
             route: ArrayList(T),
@@ -58,6 +56,22 @@ pub fn Graph(
                         routes.deinit(allocator);
                     },
                 }
+            }
+        };
+
+        /// Two options for ends: Either a list of KNOWN end points, or a function checking
+        /// for the context of a node to determine if it is an end.
+        pub const End = union(enum) {
+            ends: []const T,
+            isEndFn: *const fn (context: Context, a: T) bool,
+
+            fn reached(self: End, context: Context, a: T) bool {
+                return switch (self) {
+                    .ends => |ends| for (ends) |e| {
+                        if (std.meta.eql(e, a)) break true;
+                    } else false,
+                    .isEndFn => |f| f(context, a),
+                };
             }
         };
 
@@ -83,9 +97,8 @@ pub fn Graph(
 
             fn containsPrev(self: Visit, a: T) bool {
                 const prev = self.prev orelse return false;
-                const a_hash = shallowHash(a);
                 for (prev[0..self.len]) |p| {
-                    if (a_hash == shallowHash(p)) return true;
+                    if (std.meta.eql(a, p)) return true;
                 }
                 return false;
             }
@@ -93,18 +106,14 @@ pub fn Graph(
 
         const Visited = AutoHashMap(T, Visit);
 
-        fn shallowHash(value: T) u64 {
-            var hasher = std.hash.Wyhash.init(0); // fast, good default
-            std.hash.autoHash(&hasher, value);
-            return hasher.final();
-        }
-
-        fn Queue(comptime use_heuristic: bool) type {
+        fn Queue(comptime heuristicFn: ?fn (context: Context, a: T) u64) type {
             return PriorityQueue(Node, Context, struct {
                 fn order(context: Context, a: Node, b: Node) std.math.Order {
-                    if (!use_heuristic) return std.math.order(a.cost, b.cost);
-                    const h = heuristicFn.?;
-                    return std.math.order(a.cost + h(context, a.t), b.cost + h(context, b.t));
+                    if (heuristicFn) |h| {
+                        return std.math.order(a.cost + h(context, a.t), b.cost + h(context, b.t));
+                    } else {
+                        return std.math.order(a.cost, b.cost);
+                    }
                 }
             }.order);
         }
@@ -114,62 +123,66 @@ pub fn Graph(
         pub fn a_star(
             self: Self,
             allocator: Allocator,
+            adjacency_buffer_size: usize,
+            comptime heuristicFn: ?fn (context: Context, a: T) u64,
             comptime resultType: ResultType,
             starts: []const T,
-            adjacency_buf_size: usize,
+            end: End,
         ) !Result {
-            return self.search(heuristicFn != null, allocator, resultType, starts, adjacency_buf_size);
+            return self.search(allocator, adjacency_buffer_size, heuristicFn, resultType, starts, end);
         }
 
         /// Classic Dijkstra algorithm (without heuristic)
         pub fn dijkstra(
             self: Self,
             allocator: Allocator,
+            adjacency_buffer_size: usize,
             comptime resultType: ResultType,
             starts: []const T,
-            adjacency_buf_size: usize,
+            end: End,
         ) !Result {
-            return self.search(false, allocator, resultType, starts, adjacency_buf_size);
+            return self.search(allocator, adjacency_buffer_size, null, resultType, starts, end);
         }
 
         fn search(
             self: Self,
-            comptime use_heuristic: bool,
-            allocator: Allocator,
+            result_allocator: Allocator,
+            adjacency_buffer_size: usize,
+            comptime heuristicFn: ?fn (context: Context, a: T) u64,
             comptime resultType: ResultType,
             starts: []const T,
-            adjacency_buf_size: usize,
+            end: End,
         ) !Result {
-            if (resultType == .all_routes) return self.allRoutes(allocator, starts, adjacency_buf_size);
-            const gpa = self.allocator;
+            if (resultType == .all_routes) @compileError("a_star/dijkstra do not support .all_routes, use allRoutes instead");
+            const allocator = self.allocator;
 
             var visited: Visited = .empty;
             defer {
                 var visited_it = visited.valueIterator();
                 while (visited_it.next()) |visit| {
-                    if (visit.prev) |prev| gpa.free(prev);
+                    if (visit.prev) |prev| allocator.free(prev);
                 }
-                visited.deinit(gpa);
+                visited.deinit(allocator);
             }
 
-            var queue: Queue(use_heuristic) = .initContext(self.context);
-            defer queue.deinit(gpa);
+            var queue: Queue(heuristicFn) = .initContext(self.context);
+            defer queue.deinit(allocator);
 
             for (starts) |start| {
-                try queue.push(gpa, Node{ .t = start, .cost = 0 });
-                try visited.put(gpa, start, Visit{ .cost = 0 });
+                try queue.push(allocator, Node{ .t = start, .cost = 0 });
+                try visited.put(allocator, start, Visit{ .cost = 0 });
             }
 
-            var end: std.array_hash_map.Auto(Node, void) = .empty;
-            defer end.deinit(gpa);
+            var ends: std.array_hash_map.Auto(Node, void) = .empty;
+            defer ends.deinit(allocator);
 
-            const adjacency_buf = try gpa.alloc(struct { T, u64 }, adjacency_buf_size);
-            defer gpa.free(adjacency_buf);
+            const adjacency_buf = try allocator.alloc(struct { T, u64 }, adjacency_buffer_size);
+            defer allocator.free(adjacency_buf);
 
             while (queue.pop()) |node| {
-                if (end.count() > 0 and end.keys()[0].cost < node.cost) break;
-                if (isEndFn(self.context, node.t)) {
-                    try end.put(gpa, node, {});
+                if (ends.count() > 0 and ends.keys()[0].cost < node.cost) break;
+                if (end.reached(self.context, node.t)) {
+                    try ends.put(allocator, node, {});
                     switch (resultType) {
                         .cost, .route => break,
                         .routes => continue,
@@ -183,33 +196,33 @@ pub fn Graph(
                 for (adjacencyFn(self.context, adjacency_buf, node.t)) |neighbor| {
                     const next = Node{ .t = neighbor.@"0", .cost = node.cost + neighbor.@"1" };
 
-                    const gop = try visited.getOrPut(gpa, next.t);
+                    const gop = try visited.getOrPut(allocator, next.t);
                     if (!gop.found_existing) gop.value_ptr.* = .{};
                     const neighbor_record = gop.value_ptr;
 
                     if (next.cost < neighbor_record.cost) {
                         neighbor_record.cost = next.cost;
                         neighbor_record.len = 0;
-                        try neighbor_record.appendPrev(gpa, node.t);
-                        try queue.push(gpa, next);
+                        try neighbor_record.appendPrev(allocator, node.t);
+                        try queue.push(allocator, next);
                     } else if (next.cost == neighbor_record.cost and !neighbor_record.containsPrev(node.t)) {
-                        try neighbor_record.appendPrev(gpa, node.t);
+                        try neighbor_record.appendPrev(allocator, node.t);
                     }
                 }
             }
 
             switch (resultType) {
-                .cost => return .{ .cost = if (end.count() > 0) end.keys()[0].cost else std.math.maxInt(u64) },
+                .cost => return .{ .cost = if (ends.count() > 0) ends.keys()[0].cost else std.math.maxInt(u64) },
                 .route => {
                     var route: ArrayList(T) = .empty;
-                    errdefer route.deinit(allocator);
-                    if (end.count() > 0) {
-                        var t = end.keys()[0].t;
-                        try route.append(allocator, t);
+                    errdefer route.deinit(result_allocator);
+                    if (ends.count() > 0) {
+                        var t = ends.keys()[0].t;
+                        try route.append(result_allocator, t);
                         var visit = visited.get(t).?;
                         while (visit.len > 0) {
                             t = visit.prev.?[0];
-                            try route.append(allocator, t);
+                            try route.append(result_allocator, t);
                             visit = visited.get(t).?;
                         }
                     }
@@ -217,10 +230,10 @@ pub fn Graph(
                 },
                 .routes => {
                     var routes: ArrayList(ArrayList(T)) = .empty;
-                    errdefer freeRoutes(allocator, &routes);
-                    for (end.keys()) |node| {
-                        try routes.append(allocator, .empty);
-                        try buildRoutesRecursive(allocator, visited, &routes, routes.items.len - 1, node.t);
+                    errdefer freeRoutes(result_allocator, &routes);
+                    for (ends.keys()) |node| {
+                        try routes.append(result_allocator, .empty);
+                        try buildRoutesRecursive(result_allocator, visited, &routes, routes.items.len - 1, node.t);
                     }
                     return .{ .routes = routes };
                 },
@@ -233,53 +246,54 @@ pub fn Graph(
             routes.deinit(allocator);
         }
 
-        /// Exhaustive depth-first search for every loop-free route from any start to an end node.
-        /// A route stops at the first end node it reaches.
-        fn allRoutes(self: Self, allocator: Allocator, starts: []const T, adjacency_buf_size: usize) !Result {
-            const gpa = self.allocator;
+        /// Exhaustive depth-first search for every loop-free route from any start to an end node,
+        /// regardless of cost (exponential!). A route stops at the first end node it reaches.
+        /// Returns a `Result` with the `.all_routes` tag.
+        pub fn allRoutes(self: Self, result_allocator: Allocator, adjacency_buf_size: usize, starts: []const T, end: End) !Result {
+            const allocator = self.allocator;
             var dfs: Dfs = .{
                 .graph = self,
-                .gpa = gpa,
                 .allocator = allocator,
-                .adjacency_buf = try gpa.alloc(Edge, adjacency_buf_size),
+                .result_allocator = result_allocator,
+                .adjacency_buf = try allocator.alloc(Edge, adjacency_buf_size),
             };
-            defer gpa.free(dfs.adjacency_buf);
-            defer dfs.path.deinit(gpa);
-            defer dfs.on_path.deinit(gpa);
-            errdefer freeRoutes(allocator, &dfs.routes);
+            defer allocator.free(dfs.adjacency_buf);
+            defer dfs.path.deinit(allocator);
+            defer dfs.on_path.deinit(allocator);
+            errdefer freeRoutes(result_allocator, &dfs.routes);
 
-            for (starts) |start| try dfs.visit(start);
+            for (starts) |start| try dfs.visit(start, end);
             return .{ .all_routes = dfs.routes };
         }
 
         const Dfs = struct {
             graph: Self,
-            gpa: Allocator,
             allocator: Allocator,
+            result_allocator: Allocator,
             adjacency_buf: []Edge,
             path: ArrayList(T) = .empty,
             on_path: AutoHashMap(T, void) = .empty,
             routes: ArrayList(ArrayList(T)) = .empty,
 
-            fn visit(dfs: *Dfs, t: T) !void {
-                try dfs.path.append(dfs.gpa, t);
+            fn visit(dfs: *Dfs, t: T, end: End) !void {
+                try dfs.path.append(dfs.allocator, t);
                 defer _ = dfs.path.pop();
-                try dfs.on_path.put(dfs.gpa, t, {});
+                try dfs.on_path.put(dfs.allocator, t, {});
                 defer _ = dfs.on_path.remove(t);
 
-                if (isEndFn(dfs.graph.context, t)) {
-                    var route = try dfs.path.clone(dfs.allocator);
-                    errdefer route.deinit(dfs.allocator);
+                if (end.reached(dfs.graph.context, t)) {
+                    var route = try dfs.path.clone(dfs.result_allocator);
+                    errdefer route.deinit(dfs.result_allocator);
                     std.mem.reverse(T, route.items); // end → start, like the other results
-                    try dfs.routes.append(dfs.allocator, route);
+                    try dfs.routes.append(dfs.result_allocator, route);
                     return;
                 }
 
                 // Deeper calls reuse adjacency_buf, so keep a copy of this level's neighbors.
-                const neighbors = try dfs.gpa.dupe(Edge, adjacencyFn(dfs.graph.context, dfs.adjacency_buf, t));
-                defer dfs.gpa.free(neighbors);
+                const neighbors = try dfs.allocator.dupe(Edge, adjacencyFn(dfs.graph.context, dfs.adjacency_buf, t));
+                defer dfs.allocator.free(neighbors);
                 for (neighbors) |neighbor| {
-                    if (!dfs.on_path.contains(neighbor.@"0")) try dfs.visit(neighbor.@"0");
+                    if (!dfs.on_path.contains(neighbor.@"0")) try dfs.visit(neighbor.@"0", end);
                 }
             }
         };
@@ -305,71 +319,314 @@ pub fn Graph(
     };
 }
 
-test Graph {
-    // Open 3x3 grid, nodes are indices 0..8, start top-left (0), end bottom-right (8).
-    const Grid3 = struct {
-        fn adjacent(_: void, buf: []struct { u8, u64 }, a: u8) []struct { u8, u64 } {
-            var n: usize = 0;
-            const x = a % 3;
-            const y = a / 3;
-            if (x > 0) buf[n] = .{ a - 1, 1 };
-            n += @intFromBool(x > 0);
-            if (x < 2) buf[n] = .{ a + 1, 1 };
-            n += @intFromBool(x < 2);
-            if (y > 0) buf[n] = .{ a - 3, 1 };
-            n += @intFromBool(y > 0);
-            if (y < 2) buf[n] = .{ a + 3, 1 };
-            n += @intFromBool(y < 2);
-            return buf[0..n];
+// ---------------------------------------------------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------------------------------------------------
+
+/// Open 3x3 grid, all edges cost 1. Nodes are indices:
+/// 0 1 2
+/// 3 4 5
+/// 6 7 8
+const TestGrid = struct {
+    const G = Graph(u8, void, adjacent);
+    const adjacency_buffer_size = 4;
+
+    fn graph() G {
+        return .init(std.testing.allocator, {});
+    }
+
+    fn adjacent(_: void, buf: []struct { u8, u64 }, a: u8) []struct { u8, u64 } {
+        var n: usize = 0;
+        const x = a % 3;
+        const y = a / 3;
+        if (x > 0) buf[n] = .{ a - 1, 1 };
+        n += @intFromBool(x > 0);
+        if (x < 2) buf[n] = .{ a + 1, 1 };
+        n += @intFromBool(x < 2);
+        if (y > 0) buf[n] = .{ a - 3, 1 };
+        n += @intFromBool(y > 0);
+        if (y < 2) buf[n] = .{ a + 3, 1 };
+        n += @intFromBool(y < 2);
+        return buf[0..n];
+    }
+
+    /// Manhattan distance to node 8.
+    fn heuristic(_: void, a: u8) u64 {
+        return (2 - a % 3) + (2 - a / 3);
+    }
+
+    fn isEnd(_: void, a: u8) bool {
+        return a == 8;
+    }
+
+    /// `route` is stored end → start: checks its endpoints, length and that each step is a grid edge.
+    fn expectRoute(route: []const u8, end: u8, start: u8, len: usize) !void {
+        try std.testing.expectEqual(len, route.len);
+        try std.testing.expectEqual(end, route[0]);
+        try std.testing.expectEqual(start, route[route.len - 1]);
+        for (route[0 .. route.len - 1], route[1..]) |a, b| {
+            const dx = @max(a % 3, b % 3) - @min(a % 3, b % 3);
+            const dy = @max(a / 3, b / 3) - @min(a / 3, b / 3);
+            try std.testing.expectEqual(1, dx + dy);
         }
-        fn heuristic(_: void, a: u8) u64 {
-            return (2 - a % 3) + (2 - a / 3);
+    }
+
+    fn expectDistinctRoutes(routes: []const ArrayList(u8)) !void {
+        for (routes, 0..) |a, i| {
+            for (routes[i + 1 ..]) |b| {
+                try std.testing.expect(!std.mem.eql(u8, a.items, b.items));
+            }
         }
-        fn isEnd(_: void, a: u8) bool {
-            return a == 8;
-        }
-    };
-    const G = Graph(u8, void, Grid3.adjacent, Grid3.heuristic, Grid3.isEnd);
+    }
+};
+
+/// Directed weighted graph where the cheapest route is not the one with the fewest edges:
+/// 0 →(10) 1, 0 →(1) 2, 2 →(1) 1, 1 →(1) 3. Cheapest 0 → 3 is 0, 2, 1, 3 with cost 3.
+const TestWeighted = struct {
+    const G = Graph(u8, void, adjacent);
+    const adjacency_buffer_size = 2;
+
+    fn graph() G {
+        return .init(std.testing.allocator, {});
+    }
+
+    fn adjacent(_: void, buf: []struct { u8, u64 }, a: u8) []struct { u8, u64 } {
+        const edges: []const struct { u8, u64 } = switch (a) {
+            0 => &.{ .{ 1, 10 }, .{ 2, 1 } },
+            1 => &.{.{ 3, 1 }},
+            2 => &.{.{ 1, 1 }},
+            else => &.{},
+        };
+        @memcpy(buf[0..edges.len], edges);
+        return buf[0..edges.len];
+    }
+
+    /// Admissible: remaining cheapest cost to node 3.
+    fn heuristic(_: void, a: u8) u64 {
+        return switch (a) {
+            0 => 3,
+            1 => 1,
+            2 => 2,
+            else => 0,
+        };
+    }
+};
+
+// --- dijkstra, End.ends ---
+
+test "dijkstra .ends: cost" {
     const gpa = std.testing.allocator;
-    const graph: G = .init(gpa, {});
+    var result = try TestGrid.graph().dijkstra(gpa, TestGrid.adjacency_buffer_size, .cost, &.{0}, .{ .ends = &.{8} });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(4, result.cost);
+}
 
-    inline for (.{ G.a_star, G.dijkstra }) |searchFn| {
-        var cost = try searchFn(graph, gpa, .cost, &.{0}, 4);
-        defer cost.deinit(gpa);
-        try std.testing.expectEqual(4, cost.cost);
+test "dijkstra .ends: route" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().dijkstra(gpa, TestGrid.adjacency_buffer_size, .route, &.{0}, .{ .ends = &.{8} });
+    defer result.deinit(gpa);
+    try TestGrid.expectRoute(result.route.items, 8, 0, 5);
+}
 
-        var route = try searchFn(graph, gpa, .route, &.{0}, 4);
-        defer route.deinit(gpa);
-        try std.testing.expectEqual(5, route.route.items.len);
-        try std.testing.expectEqual(8, route.route.items[0]);
-        try std.testing.expectEqual(0, route.route.items[4]);
+test "dijkstra .ends: routes" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().dijkstra(gpa, TestGrid.adjacency_buffer_size, .routes, &.{0}, .{ .ends = &.{8} });
+    defer result.deinit(gpa);
+    // Shortest monotone paths through a 3x3 grid: C(4, 2) = 6.
+    try std.testing.expectEqual(6, result.routes.items.len);
+    for (result.routes.items) |route| try TestGrid.expectRoute(route.items, 8, 0, 5);
+    try TestGrid.expectDistinctRoutes(result.routes.items);
+}
 
-        // Number of shortest monotone paths through a 3x3 grid: C(4, 2) = 6.
-        var routes = try searchFn(graph, gpa, .routes, &.{0}, 4);
-        defer routes.deinit(gpa);
-        try std.testing.expectEqual(6, routes.routes.items.len);
-        for (routes.routes.items) |r| try std.testing.expectEqual(5, r.items.len);
-
-        // Self-avoiding corner-to-corner paths in a 3x3 grid (OEIS A007764): 12.
-        var all = try searchFn(graph, gpa, .all_routes, &.{0}, 4);
-        defer all.deinit(gpa);
-        try std.testing.expectEqual(12, all.all_routes.items.len);
-        for (all.all_routes.items) |r| {
-            try std.testing.expectEqual(8, r.items[0]);
-            try std.testing.expectEqual(0, r.items[r.items.len - 1]);
-        }
+test "dijkstra .ends: multiple ends, routes reach each nearest end" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().dijkstra(gpa, TestGrid.adjacency_buffer_size, .routes, &.{0}, .{ .ends = &.{ 2, 6, 8 } });
+    defer result.deinit(gpa);
+    // 2 and 6 are both at distance 2, 8 is farther and must not show up.
+    try std.testing.expectEqual(2, result.routes.items.len);
+    var reached: [9]bool = @splat(false);
+    for (result.routes.items) |route| {
+        try std.testing.expectEqual(3, route.items.len);
+        reached[route.items[0]] = true;
     }
+    try std.testing.expect(reached[2] and reached[6] and !reached[8]);
+}
 
-    // Without heuristic, a_star orders by cost only, same as dijkstra.
-    const D = Graph(u8, void, Grid3.adjacent, null, Grid3.isEnd);
-    const dgraph: D = .init(gpa, {});
-    inline for (.{ D.a_star, D.dijkstra }) |searchFn| {
-        var cost = try searchFn(dgraph, gpa, .cost, &.{0}, 4);
-        defer cost.deinit(gpa);
-        try std.testing.expectEqual(4, cost.cost);
+test "dijkstra .ends: multiple starts" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().dijkstra(gpa, TestGrid.adjacency_buffer_size, .route, &.{ 0, 7 }, .{ .ends = &.{8} });
+    defer result.deinit(gpa);
+    try TestGrid.expectRoute(result.route.items, 8, 7, 2);
+}
 
-        var routes = try searchFn(dgraph, gpa, .routes, &.{0}, 4);
-        defer routes.deinit(gpa);
-        try std.testing.expectEqual(6, routes.routes.items.len);
+test "dijkstra .ends: unreachable end" {
+    const gpa = std.testing.allocator;
+    const graph = TestGrid.graph();
+    const no_end: TestGrid.G.End = .{ .ends = &.{} };
+
+    var cost = try graph.dijkstra(gpa, TestGrid.adjacency_buffer_size, .cost, &.{0}, no_end);
+    defer cost.deinit(gpa);
+    try std.testing.expectEqual(std.math.maxInt(u64), cost.cost);
+
+    var route = try graph.dijkstra(gpa, TestGrid.adjacency_buffer_size, .route, &.{0}, no_end);
+    defer route.deinit(gpa);
+    try std.testing.expectEqual(0, route.route.items.len);
+
+    var routes = try graph.dijkstra(gpa, TestGrid.adjacency_buffer_size, .routes, &.{0}, no_end);
+    defer routes.deinit(gpa);
+    try std.testing.expectEqual(0, routes.routes.items.len);
+}
+
+test "dijkstra .ends: weighted graph prefers cheaper over shorter" {
+    const gpa = std.testing.allocator;
+    var result = try TestWeighted.graph().dijkstra(gpa, TestWeighted.adjacency_buffer_size, .route, &.{0}, .{ .ends = &.{3} });
+    defer result.deinit(gpa);
+    try std.testing.expectEqualSlices(u8, &.{ 3, 1, 2, 0 }, result.route.items);
+}
+
+// --- dijkstra, End.isEndFn ---
+
+test "dijkstra .isEndFn: cost" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().dijkstra(gpa, TestGrid.adjacency_buffer_size, .cost, &.{0}, .{ .isEndFn = &TestGrid.isEnd });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(4, result.cost);
+}
+
+test "dijkstra .isEndFn: route" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().dijkstra(gpa, TestGrid.adjacency_buffer_size, .route, &.{0}, .{ .isEndFn = &TestGrid.isEnd });
+    defer result.deinit(gpa);
+    try TestGrid.expectRoute(result.route.items, 8, 0, 5);
+}
+
+test "dijkstra .isEndFn: routes" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().dijkstra(gpa, TestGrid.adjacency_buffer_size, .routes, &.{0}, .{ .isEndFn = &TestGrid.isEnd });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(6, result.routes.items.len);
+    for (result.routes.items) |route| try TestGrid.expectRoute(route.items, 8, 0, 5);
+    try TestGrid.expectDistinctRoutes(result.routes.items);
+}
+
+// --- a_star, End.ends ---
+
+test "a_star .ends: cost" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().a_star(gpa, TestGrid.adjacency_buffer_size, TestGrid.heuristic, .cost, &.{0}, .{ .ends = &.{8} });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(4, result.cost);
+}
+
+test "a_star .ends: route" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().a_star(gpa, TestGrid.adjacency_buffer_size, TestGrid.heuristic, .route, &.{0}, .{ .ends = &.{8} });
+    defer result.deinit(gpa);
+    try TestGrid.expectRoute(result.route.items, 8, 0, 5);
+}
+
+test "a_star .ends: routes" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().a_star(gpa, TestGrid.adjacency_buffer_size, TestGrid.heuristic, .routes, &.{0}, .{ .ends = &.{8} });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(6, result.routes.items.len);
+    for (result.routes.items) |route| try TestGrid.expectRoute(route.items, 8, 0, 5);
+    try TestGrid.expectDistinctRoutes(result.routes.items);
+}
+
+test "a_star .ends: weighted graph prefers cheaper over shorter" {
+    const gpa = std.testing.allocator;
+    var result = try TestWeighted.graph().a_star(gpa, TestWeighted.adjacency_buffer_size, TestWeighted.heuristic, .route, &.{0}, .{ .ends = &.{3} });
+    defer result.deinit(gpa);
+    try std.testing.expectEqualSlices(u8, &.{ 3, 1, 2, 0 }, result.route.items);
+}
+
+test "a_star .ends: null heuristic behaves like dijkstra" {
+    const gpa = std.testing.allocator;
+    const graph = TestGrid.graph();
+
+    var cost = try graph.a_star(gpa, TestGrid.adjacency_buffer_size, null, .cost, &.{0}, .{ .ends = &.{8} });
+    defer cost.deinit(gpa);
+    try std.testing.expectEqual(4, cost.cost);
+
+    var routes = try graph.a_star(gpa, TestGrid.adjacency_buffer_size, null, .routes, &.{0}, .{ .ends = &.{8} });
+    defer routes.deinit(gpa);
+    try std.testing.expectEqual(6, routes.routes.items.len);
+}
+
+// --- a_star, End.isEndFn ---
+
+test "a_star .isEndFn: cost" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().a_star(gpa, TestGrid.adjacency_buffer_size, TestGrid.heuristic, .cost, &.{0}, .{ .isEndFn = &TestGrid.isEnd });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(4, result.cost);
+}
+
+test "a_star .isEndFn: route" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().a_star(gpa, TestGrid.adjacency_buffer_size, TestGrid.heuristic, .route, &.{0}, .{ .isEndFn = &TestGrid.isEnd });
+    defer result.deinit(gpa);
+    try TestGrid.expectRoute(result.route.items, 8, 0, 5);
+}
+
+test "a_star .isEndFn: routes" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().a_star(gpa, TestGrid.adjacency_buffer_size, TestGrid.heuristic, .routes, &.{0}, .{ .isEndFn = &TestGrid.isEnd });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(6, result.routes.items.len);
+    for (result.routes.items) |route| try TestGrid.expectRoute(route.items, 8, 0, 5);
+    try TestGrid.expectDistinctRoutes(result.routes.items);
+}
+
+// --- reuse ---
+
+test "graph is reusable across searches with different ends" {
+    const gpa = std.testing.allocator;
+    const graph = TestGrid.graph();
+    inline for (.{ .{ 8, 4 }, .{ 4, 2 }, .{ 0, 0 } }) |case| {
+        var result = try graph.dijkstra(gpa, TestGrid.adjacency_buffer_size, .cost, &.{0}, .{ .ends = &.{case[0]} });
+        defer result.deinit(gpa);
+        try std.testing.expectEqual(case[1], result.cost);
     }
+}
+
+// --- allRoutes ---
+
+test "allRoutes .ends" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().allRoutes(gpa, TestGrid.adjacency_buffer_size, &.{0}, .{ .ends = &.{8} });
+    defer result.deinit(gpa);
+    // Self-avoiding corner-to-corner paths in a 3x3 grid (OEIS A007764): 12.
+    try std.testing.expectEqual(12, result.all_routes.items.len);
+    for (result.all_routes.items) |route| {
+        try std.testing.expectEqual(8, route.items[0]);
+        try std.testing.expectEqual(0, route.items[route.items.len - 1]);
+    }
+    try TestGrid.expectDistinctRoutes(result.all_routes.items);
+}
+
+test "allRoutes .isEndFn" {
+    const gpa = std.testing.allocator;
+    var result = try TestGrid.graph().allRoutes(gpa, TestGrid.adjacency_buffer_size, &.{0}, .{ .isEndFn = &TestGrid.isEnd });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(12, result.all_routes.items.len);
+    try TestGrid.expectDistinctRoutes(result.all_routes.items);
+}
+
+test "allRoutes includes non-cheapest routes" {
+    const gpa = std.testing.allocator;
+    var result = try TestWeighted.graph().allRoutes(gpa, TestWeighted.adjacency_buffer_size, &.{0}, .{ .ends = &.{3} });
+    defer result.deinit(gpa);
+    // 0→1→3 (cost 11) and 0→2→1→3 (cost 3).
+    try std.testing.expectEqual(2, result.all_routes.items.len);
+}
+
+test "allRoutes stops at the first end reached" {
+    const gpa = std.testing.allocator;
+    // With both 1 and 3 as ends, no route may continue past 1.
+    var result = try TestWeighted.graph().allRoutes(gpa, TestWeighted.adjacency_buffer_size, &.{0}, .{ .ends = &.{ 1, 3 } });
+    defer result.deinit(gpa);
+    try std.testing.expectEqual(2, result.all_routes.items.len);
+    for (result.all_routes.items) |route| try std.testing.expectEqual(1, route.items[0]);
 }

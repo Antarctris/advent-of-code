@@ -30,6 +30,12 @@
             "title": "Day 5: Rhythmix Factory",
             "part_one": 0.029467,
             "part_two": 0.002066
+        },
+        {
+            "id": 6,
+            "title": "Day 6: Obscured Airfield",
+            "part_one": 2.303398,
+            "part_two": 3.46989
         }
     ]
 }

@@ -13,20 +13,20 @@ pub const Vec2 = struct {
         return .{ .x = @intCast(x), .y = @intCast(y) };
     }
 
-    pub fn translate(self: Vec2, other: Vec2) Vec2 {
-        return .{ .x = self.x + other.x, .y = self.y + other.y };
-    }
-
-    pub fn times(self: Vec2, n: i64) Vec2 {
-        return .{ .x = self.x * n, .y = self.y * n };
-    }
-
     pub fn inverse(self: Vec2) Vec2 {
         return .{ .x = self.x * -1, .y = self.y * -1 };
     }
 
     pub fn perpendicular(self: Vec2) Vec2 {
         return .{ .x = self.y, .y = -self.x };
+    }
+
+    pub fn translate(self: Vec2, other: Vec2) Vec2 {
+        return .{ .x = self.x + other.x, .y = self.y + other.y };
+    }
+
+    pub fn times(self: Vec2, n: i64) Vec2 {
+        return .{ .x = self.x * n, .y = self.y * n };
     }
 
     pub fn abs(self: Vec2) Vec2 {
