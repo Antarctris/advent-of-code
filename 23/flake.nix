@@ -1,33 +1,29 @@
 {
-  description = "A very basic flake";
+  description = "Flake providing zig and zls";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
     
     zig-overlay = {
       url = "github:mitchellh/zig-overlay";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        flake-utils.follows = "flake-utils";
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
-    zls-overlay.url = "github:omega-800/zls-overlay";
+    zls-repository.url = "github:zigtools/zls/0.17.0";
   };
 
   outputs = {
     self,
     nixpkgs,
     zig-overlay,
-    zls-overlay,
+    zls-repository,
     ...
   }:
     builtins.foldl' nixpkgs.lib.recursiveUpdate {} (
       builtins.map (
         system: let
           pkgs = nixpkgs.legacyPackages.${system};
-          zig = zig-overlay.packages.${system}."0.13.0";
-          zls = zls-overlay.packages.${system}."0.13.0";
+          zig = zig-overlay.packages.${system}."0.17.1";
+          zls = zls-repository.packages.${system}.zls;
         in {
           devShells.${system}.default = pkgs.mkShell {
             packages = with pkgs; [

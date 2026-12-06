@@ -9,12 +9,8 @@ pub const Vec2 = struct {
 
     pub const Zero = Vec2{ .x = 0, .y = 0 };
 
-    pub fn translate(self: Vec2, other: Vec2) Vec2 {
-        return .{ .x = self.x + other.x, .y = self.y + other.y };
-    }
-
-    pub fn times(self: Vec2, n: i64) Vec2 {
-        return .{ .x = self.x * n, .y = self.y * n };
+    pub fn from(x: anytype, y: anytype) Vec2 {
+        return .{ .x = @intCast(x), .y = @intCast(y) };
     }
 
     pub fn inverse(self: Vec2) Vec2 {
@@ -23,6 +19,14 @@ pub const Vec2 = struct {
 
     pub fn perpendicular(self: Vec2) Vec2 {
         return .{ .x = self.y, .y = -self.x };
+    }
+
+    pub fn translate(self: Vec2, other: Vec2) Vec2 {
+        return .{ .x = self.x + other.x, .y = self.y + other.y };
+    }
+
+    pub fn times(self: Vec2, n: i64) Vec2 {
+        return .{ .x = self.x * n, .y = self.y * n };
     }
 
     pub fn abs(self: Vec2) Vec2 {
@@ -63,8 +67,8 @@ pub const Vec2 = struct {
 
     // Euclidean distance (pythagorean), see https://en.wikipedia.org/wiki/Euclidean_distanctarstoa
     pub fn euclideanDistance(self: Vec2, other: Vec2) f64 {
-        const a: f64 = @intCast(self.x - other.x);
-        const b: f64 = @intCast(self.y - other.y);
+        const a: f64 = @floatFromInt(self.x - other.x);
+        const b: f64 = @floatFromInt(self.y - other.y);
         return @sqrt(a * a + b * b);
     }
 };
@@ -87,8 +91,8 @@ pub const ByteGrid = struct {
     height: u64,
     bytes: []u8,
 
-    pub fn init(allocator: Allocator, width: u64, height: u64, initial: ?u8) ByteGrid {
-        var bytes = allocator.alloc(u8, width * height) catch unreachable;
+    pub fn init(allocator: Allocator, width: u64, height: u64, initial: ?u8) !ByteGrid {
+        var bytes = try allocator.alloc(u8, width * height);
         if (initial) |value| {
             for (0..bytes.len) |index| {
                 bytes[index] = value;
@@ -102,12 +106,12 @@ pub const ByteGrid = struct {
         };
     }
 
-    pub fn parse(allocator: Allocator, input: []const u8) ByteGrid {
+    pub fn parse(allocator: Allocator, input: []const u8) !ByteGrid {
         // Files usually end with a final \n and therefore an additional empty line, meaning every
         // meaningful line is terminated with \n and this can be used to count meaningful lines.
         const height = std.mem.count(u8, input, "\n") + @intFromBool(input[input.len - 1] != '\n');
         const width = std.mem.indexOf(u8, input, "\n").?;
-        var bytes = allocator.alloc(u8, height * width) catch unreachable;
+        var bytes = try allocator.alloc(u8, height * width);
 
         var line_iterator = std.mem.splitScalar(u8, input, '\n');
         var index: usize = 0;
@@ -124,8 +128,8 @@ pub const ByteGrid = struct {
         };
     }
 
-    pub fn columnsToRows(self: ByteGrid) ByteGrid {
-        var bytes = self.allocator.alloc(u8, self.height * self.width) catch unreachable;
+    pub fn columnsToRows(self: ByteGrid) !ByteGrid {
+        var bytes = try self.allocator.alloc(u8, self.height * self.width);
         for (0..self.height) |y| {
             for (0..self.width) |x| {
                 bytes[x * self.height + y] = self.bytes[self.byteIndexOf(x, y)];
@@ -171,15 +175,15 @@ pub const ByteGrid = struct {
         return Vec2{ .x = @intCast(@max(d.x, 0) * self.width), .y = @intCast(@max(d.y, 0) * self.height) };
     }
 
-    pub fn scalars(self: ByteGrid, allocator: Allocator) []u8 {
-        var elements = std.AutoArrayHashMap(u8, void).init(self.allocator);
-        defer elements.deinit();
+    pub fn scalars(self: ByteGrid, allocator: Allocator) ![]u8 {
+        var elements: std.array_hash_map.Auto(u8, void) = .empty;
+        defer elements.deinit(self.allocator);
 
         for (self.bytes) |b| {
-            elements.put(b, {}) catch unreachable;
+            try elements.put(self.allocator, b, {});
         }
 
-        return allocator.dupe(u8, elements.keys()) catch unreachable;
+        return try allocator.dupe(u8, elements.keys());
     }
 
     pub fn locationOf(self: ByteGrid, needle: []const u8) ?Vec2 {
@@ -196,35 +200,37 @@ pub const ByteGrid = struct {
         return self.locationOf(&.{scalar});
     }
 
-    pub fn locationsOf(self: ByteGrid, allocator: Allocator, needle: []const u8) []Vec2 {
-        var points = std.ArrayList(Vec2).init(self.allocator);
-        defer points.deinit();
-        var y: u64 = 0;
-        while (y < self.height) : (y += 1) {
-            var x: u64 = 0;
-            while (x <= self.width - needle.len) : (x += 1) {
-                const index = self.byteIndexOf(x, y);
-                if (std.mem.eql(u8, self.bytes[index .. index + needle.len], needle)) {
-                    points.append(Vec2{ .x = @intCast(x), .y = @intCast(y) }) catch unreachable;
+    pub fn locationsOf(self: ByteGrid, allocator: Allocator, needle: []const u8) ![]Vec2 {
+        var points: std.ArrayList(Vec2) = .empty;
+        if (self.width >= needle.len) {
+            errdefer points.deinit(allocator);
+            var y: u64 = 0;
+            while (y < self.height) : (y += 1) {
+                var x: u64 = 0;
+                while (x <= self.width - needle.len) : (x += 1) {
+                    const index = self.byteIndexOf(x, y);
+                    if (std.mem.eql(u8, self.bytes[index .. index + needle.len], needle)) {
+                        try points.append(allocator, Vec2{ .x = @intCast(x), .y = @intCast(y) });
+                    }
                 }
             }
         }
-        return allocator.dupe(Vec2, points.items) catch unreachable;
+        return points.toOwnedSlice(allocator);
     }
 
-    pub fn locationsOfScalar(self: ByteGrid, allocator: Allocator, scalar: u8) []Vec2 {
-        return self.locationsOf(allocator, &.{scalar});
+    pub fn locationsOfScalar(self: ByteGrid, allocator: Allocator, scalar: u8) ![]Vec2 {
+        return try self.locationsOf(allocator, &.{scalar});
     }
 
-    pub fn neighborsOfRect(self: ByteGrid, allocator: Allocator, a: Vec2, b: Vec2) []Vec2 {
+    pub fn neighborsOfRect(self: ByteGrid, allocator: Allocator, a: Vec2, b: Vec2) ![]Vec2 {
         const nw = Vec2{ .x = @min(a.x, b.x) - 1, .y = @min(a.y, b.y) - 1 };
         const se = Vec2{ .x = @max(a.x, b.x) + 1, .y = @max(a.y, b.y) + 1 };
-        return self.borderOfRect(allocator, nw, se);
+        return try self.borderOfRect(allocator, nw, se);
     }
 
-    pub fn borderOfRect(self: ByteGrid, allocator: Allocator, a: Vec2, b: Vec2) []Vec2 {
-        var locations = std.ArrayList(Vec2).init(self.allocator);
-        defer locations.deinit();
+    pub fn borderOfRect(self: ByteGrid, allocator: Allocator, a: Vec2, b: Vec2) ![]Vec2 {
+        var locations: std.ArrayList(Vec2) = .empty;
+        errdefer locations.deinit(allocator);
         const nw = Vec2{ .x = @min(a.x, b.x), .y = @min(a.y, b.y) };
         const se = Vec2{ .x = @max(a.x, b.x), .y = @max(a.y, b.y) };
         const width = se.x - nw.x;
@@ -236,29 +242,29 @@ pub const ByteGrid = struct {
         while (x < width) : (x += 1) {
             const vec = Vec2{ .x = nw.x + x, .y = nw.y + y };
             if (self.isInBounds(vec)) {
-                locations.append(vec) catch unreachable;
+                try locations.append(allocator, vec);
             }
         }
         while (y < height) : (y += 1) {
             const vec = Vec2{ .x = nw.x + x, .y = nw.y + y };
             if (self.isInBounds(vec)) {
-                locations.append(vec) catch unreachable;
+                try locations.append(allocator, vec);
             }
         }
         while (x > 0) : (x -= 1) {
             const vec = Vec2{ .x = nw.x + x, .y = nw.y + y };
             if (self.isInBounds(vec)) {
-                locations.append(vec) catch unreachable;
+                try locations.append(allocator, vec);
             }
         }
         while (y > 0) : (y -= 1) {
             const vec = Vec2{ .x = nw.x + x, .y = nw.y + y };
             if (self.isInBounds(vec)) {
-                locations.append(vec) catch unreachable;
+                try locations.append(allocator, vec);
             }
         }
 
-        return allocator.dupe(Vec2, locations.items) catch unreachable;
+        return locations.toOwnedSlice(allocator);
     }
 
     pub fn count(self: ByteGrid, needle: []const u8) u64 {
@@ -305,16 +311,57 @@ pub const ByteGrid = struct {
         }
     }
 
+    /// Print rectangle from a to b (both inclusive).
     pub fn printRect(self: ByteGrid, a: Vec2, b: Vec2) void {
+        if (!self.isInBounds(a) or !self.isInBounds(b)) return;
         const nw = Vec2{ .x = @min(a.x, b.x), .y = @min(a.y, b.y) };
         const se = Vec2{ .x = @max(a.x, b.x), .y = @max(a.y, b.y) };
-        const width: u64 = @intCast(se.x - nw.x);
-        const height: u64 = @intCast(se.y - nw.y);
+        const width: u64 = @intCast(se.x - nw.x + 1);
+        const height: u64 = @intCast(se.y - nw.y + 1);
 
         const x: u64 = @intCast(nw.x);
+        const t: u64 = @intCast(nw.y);
         std.debug.print("\n", .{});
-        for (0..height) |y| {
+        for (t..t + height) |y| {
             std.debug.print("{s}\n", .{self.bytes[self.byteIndexOf(x, y)..self.byteIndexOf(x + width, y)]});
         }
     }
 };
+
+test ByteGrid {
+    const gpa = std.testing.allocator;
+    const grid = try ByteGrid.parse(gpa, "#.#\n.S.\n#.#\n");
+    defer grid.deinit();
+
+    try std.testing.expectEqual(3, grid.width);
+    try std.testing.expectEqual(3, grid.height);
+    try std.testing.expectEqual(Vec2{ .x = 1, .y = 1 }, grid.locationOfScalar('S').?);
+    try std.testing.expectEqual(4, grid.countScalar('#'));
+    try std.testing.expectEqual('#', grid.get(.Zero).?);
+    try std.testing.expectEqual(null, grid.get(W));
+
+    const scalars = try grid.scalars(gpa);
+    defer gpa.free(scalars);
+    try std.testing.expectEqualSlices(u8, "#.S", scalars);
+
+    const hashes = try grid.locationsOfScalar(gpa, '#');
+    defer gpa.free(hashes);
+    try std.testing.expectEqual(4, hashes.len);
+
+    const border = try grid.neighborsOfRect(gpa, .{ .x = 1, .y = 1 }, .{ .x = 1, .y = 1 });
+    defer gpa.free(border);
+    try std.testing.expectEqual(8, border.len);
+
+    const transposed = try grid.columnsToRows();
+    defer transposed.deinit();
+    try std.testing.expectEqualSlices(u8, grid.bytes, transposed.bytes);
+}
+
+test Vec2 {
+    const a: Vec2 = .{ .x = 0, .y = 0 };
+    const b: Vec2 = .{ .x = 3, .y = -4 };
+    try std.testing.expectEqual(7, a.manhattanDistance(b));
+    try std.testing.expectEqual(4, a.chebyshevDistance(b));
+    try std.testing.expectEqual(5.0, a.euclideanDistance(b));
+    try std.testing.expectEqual(E, N.perpendicular().inverse());
+}

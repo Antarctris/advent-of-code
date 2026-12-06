@@ -1,30 +1,23 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 3: Gear Ratios";
+// part 1
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
+    var engine_schematic = try EngineSchematic.init(allocator, input);
+    defer engine_schematic.deinit();
+    return .number(engine_schematic.partSum());
 }
 
-pub fn part_one(allocator: Allocator, input: []const u8) ?u64 {
-    var engine_schematic = EngineSchematic.init(allocator, input);
+// part 2
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
+    var engine_schematic = try EngineSchematic.init(allocator, input);
     defer engine_schematic.deinit();
-    return engine_schematic.partSum();
-}
-
-pub fn part_two(allocator: Allocator, input: []const u8) ?u64 {
-    var engine_schematic = EngineSchematic.init(allocator, input);
-    defer engine_schematic.deinit();
-    return engine_schematic.gearSum();
+    return .number(try engine_schematic.gearSum());
 }
 
 const EngineSchematic = struct {
@@ -37,7 +30,7 @@ const EngineSchematic = struct {
     const Number = struct { i: usize, len: usize };
     const Part = struct { value: u32, symbol: usize };
 
-    pub fn init(allocator: Allocator, input: []const u8) EngineSchematic {
+    pub fn init(allocator: Allocator, input: []const u8) !EngineSchematic {
         var es = EngineSchematic{
             .allocator = allocator,
             .schematic = input,
@@ -45,7 +38,7 @@ const EngineSchematic = struct {
             .height = mem.count(u8, input, "\n"),
             .parts = &.{},
         };
-        es.initParts();
+        try es.initParts();
         return es;
     }
 
@@ -61,18 +54,18 @@ const EngineSchematic = struct {
         return sum;
     }
 
-    pub fn gearSum(self: EngineSchematic) u32 {
+    pub fn gearSum(self: EngineSchematic) !u32 {
         var sum: u32 = 0;
         const GearEntry = struct { count: u8, ratio: u32 };
-        var gearMap = std.AutoArrayHashMap(usize, GearEntry).init(self.allocator);
-        defer gearMap.deinit();
+        var gearMap: std.array_hash_map.Auto(usize, GearEntry) = .empty;
+        defer gearMap.deinit(self.allocator);
 
         for (self.parts) |part| {
             if (self.schematic[part.symbol] == '*') {
                 if (gearMap.get(part.symbol)) |entry| {
-                    gearMap.put(part.symbol, GearEntry{ .count = entry.count + 1, .ratio = entry.ratio * part.value }) catch unreachable;
+                    try gearMap.put(self.allocator, part.symbol, GearEntry{ .count = entry.count + 1, .ratio = entry.ratio * part.value });
                 } else {
-                    gearMap.put(part.symbol, GearEntry{ .count = 1, .ratio = part.value }) catch unreachable;
+                    try gearMap.put(self.allocator, part.symbol, GearEntry{ .count = 1, .ratio = part.value });
                 }
             }
         }
@@ -84,8 +77,8 @@ const EngineSchematic = struct {
         return sum;
     }
 
-    fn initParts(self: *EngineSchematic) void {
-        var partList = std.ArrayList(Part).init(self.allocator);
+    fn initParts(self: *EngineSchematic) !void {
+        var partList: std.ArrayList(Part) = .empty;
         var current: ?usize = null;
         for (self.schematic, 0..) |char, index| {
             if (util.isDigit(char) and current == null) {
@@ -94,13 +87,13 @@ const EngineSchematic = struct {
             if (!util.isDigit(char) and current != null) {
                 const number = Number{ .i = current.?, .len = index - current.? };
                 if (self.isPart(number)) |symbol| {
-                    const value = std.fmt.parseInt(u32, self.schematic[number.i .. number.i + number.len], 10) catch unreachable;
-                    partList.append(Part{ .value = value, .symbol = symbol }) catch unreachable;
+                    const value = try std.fmt.parseInt(u32, self.schematic[number.i .. number.i + number.len], 10);
+                    try partList.append(self.allocator, Part{ .value = value, .symbol = symbol });
                 }
                 current = null;
             }
         }
-        self.parts = partList.items; // Super dirty...
+        self.parts = try partList.toOwnedSlice(self.allocator);
     }
 
     fn isPart(self: EngineSchematic, number: Number) ?usize {
@@ -136,13 +129,23 @@ const EngineSchematic = struct {
 };
 
 test "part_1.sample_1" {
-    const result = part_one(std.testing.allocator, sample_1) orelse return error.SkipZigTest;
-    try std.testing.expectEqual(4361, result);
+    var result = try part_one(std.testing.allocator, sample_1);
+    defer result.deinit();
+    switch (result) {
+        .Empty => return error.SkipZigTest,
+        .Number => |n| try std.testing.expectEqual(4361, n),
+        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+    }
 }
 
 test "part_2.sample_1" {
-    const result = part_two(std.testing.allocator, sample_1) orelse return error.SkipZigTest;
-    try std.testing.expectEqual(467835, result);
+    var result = try part_two(std.testing.allocator, sample_1);
+    defer result.deinit();
+    switch (result) {
+        .Empty => return error.SkipZigTest,
+        .Number => |n| try std.testing.expectEqual(467835, n),
+        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+    }
 }
 
 const sample_1: []const u8 =

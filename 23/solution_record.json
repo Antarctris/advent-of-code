@@ -1,47 +1,139 @@
 {
-    "lang": "Zig",
+    "lang": "Zig 0.17.1",
     "results": [
         {
             "id": 1,
             "title": "Day 1: Trebuchet?!",
-            "part_one": 9.888599812984467e-2,
-            "part_two": 3.015410006046295e-1
+            "part_one": {
+                "mean_ms": 0.7871392542229725,
+                "min_ms": 0.67186,
+                "stddev_ms": 0.04355034676986716,
+                "runs": 3552
+            },
+            "part_two": {
+                "mean_ms": 0.9910763090418362,
+                "min_ms": 0.855832,
+                "stddev_ms": 0.06749058662855935,
+                "runs": 2964
+            },
+            "baseline_ms": 0.7094888931277761,
+            "measured": "2026-12-07"
         },
         {
             "id": 2,
             "title": "Day 2: Cube Conundrum",
-            "part_one": 1.5497800707817078e-1,
-            "part_two": 1.5408599376678467e-1
+            "part_one": {
+                "mean_ms": 0.819105562124851,
+                "min_ms": 0.698541,
+                "stddev_ms": 0.06587571595738206,
+                "runs": 3332
+            },
+            "part_two": {
+                "mean_ms": 0.8285620716855098,
+                "min_ms": 0.697909,
+                "stddev_ms": 0.08226198653375894,
+                "runs": 3892
+            },
+            "baseline_ms": 0.7034298753044318,
+            "measured": "2026-12-07"
         },
         {
             "id": 3,
             "title": "Day 3: Gear Ratios",
-            "part_one": 1.262969970703125e-1,
-            "part_two": 2.1498000621795654e-1
+            "part_one": {
+                "mean_ms": 0.8468199494444448,
+                "min_ms": 0.728143,
+                "stddev_ms": 0.0659874486157103,
+                "runs": 3600
+            },
+            "part_two": {
+                "mean_ms": 0.9169265745079677,
+                "min_ms": 0.810621,
+                "stddev_ms": 0.06755214422623941,
+                "runs": 3201
+            },
+            "baseline_ms": 0.7111722521739136,
+            "measured": "2026-12-07"
         },
         {
             "id": 4,
             "title": "Day 4: Scratchcards",
-            "part_one": 8.399199694395065e-2,
-            "part_two": 8.213499933481216e-2
+            "part_one": {
+                "mean_ms": 0.871712977154726,
+                "min_ms": 0.698439,
+                "stddev_ms": 0.12460742711857767,
+                "runs": 2889
+            },
+            "part_two": {
+                "mean_ms": 0.9056540649092988,
+                "min_ms": 0.722161,
+                "stddev_ms": 0.08988956081709706,
+                "runs": 3528
+            },
+            "baseline_ms": 0.7974287723880613,
+            "measured": "2026-12-07"
         },
         {
             "id": 5,
             "title": "Day 5: If You Give A Seed A Fertilizer",
-            "part_one": 4.139700159430504e-2,
-            "part_two": 9.705299884080887e-2
+            "part_one": {
+                "mean_ms": 0.8363763715783349,
+                "min_ms": 0.6741910000000001,
+                "stddev_ms": 0.08755559148209978,
+                "runs": 3434
+            },
+            "part_two": {
+                "mean_ms": 0.9281763550378889,
+                "min_ms": 0.724545,
+                "stddev_ms": 0.0963245558501213,
+                "runs": 3563
+            },
+            "baseline_ms": 0.8050108235960158,
+            "measured": "2026-12-07"
         },
         {
             "id": 6,
             "title": "Day 6: Wait For It",
-            "part_one": 1.370999962091446e-3,
-            "part_two": 1.0111132621765137e1
+            "part_one": {
+                "mean_ms": 0.7020778772717079,
+                "min_ms": 0.5922470000000001,
+                "stddev_ms": 0.06388648011877243,
+                "runs": 4457
+            },
+            "part_two": {
+                "mean_ms": 16.24732401086956,
+                "min_ms": 15.989425,
+                "stddev_ms": 0.2936757296156215,
+                "runs": 184
+            },
+            "baseline_ms": 0.7082394023288932,
+            "measured": "2026-12-07"
         },
         {
             "id": 7,
             "title": "Day 7: Camel Cards",
-            "part_one": 5.164660215377808e-1,
-            "part_two": 5.000200271606445e-1
+            "part_one": {
+                "mean_ms": 1.0626557019841267,
+                "min_ms": 0.9227970000000001,
+                "stddev_ms": 0.06354334305302003,
+                "runs": 2520
+            },
+            "part_two": {
+                "mean_ms": 1.0833945224416517,
+                "min_ms": 0.941694,
+                "stddev_ms": 0.09233444601506564,
+                "runs": 2785
+            },
+            "baseline_ms": 0.7126941189674512,
+            "measured": "2026-12-07"
+        },
+        {
+            "id": 8,
+            "title": "Day 8: Haunted Wasteland",
+            "part_one": null,
+            "part_two": null,
+            "baseline_ms": 0.3479206013965665,
+            "measured": "2026-12-06"
         }
     ]
 }

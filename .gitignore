@@ -13,3 +13,7 @@
 **/build/
 **/build-*/
 **/docgen_tmp/
+
+# aoc tool state (sticky day, pane triggers) and local fetch identity
+**/.aoc/
+**/.user-agent.txt

@@ -1,52 +1,45 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 7: Camel Cards";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) ?u64 {
+// part 1
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     var line_iterator = mem.tokenizeScalar(u8, input, '\n');
-    var hands = std.PriorityQueue(Hand, *const fn (card: u8) u32, handLessThan).init(allocator, cardValue);
-    defer hands.deinit();
+    var hands: std.PriorityQueue(Hand, *const fn (card: u8) u32, handLessThan) = .initContext(&cardValue);
+    defer hands.deinit(allocator);
     while (line_iterator.next()) |line| {
-        hands.add(Hand.FromSlice(line, false)) catch unreachable;
+        try hands.push(allocator, try Hand.FromSlice(line, false));
     }
 
     var total: u64 = 0;
     var rank: u64 = 1;
-    while (hands.removeOrNull()) |hand| : (rank += 1) {
+    while (hands.pop()) |hand| : (rank += 1) {
         total += hand.bid * rank;
     }
 
-    return total;
+    return .number(total);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) ?u64 {
+// part 2
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     var line_iterator = mem.tokenizeScalar(u8, input, '\n');
-    var hands = std.PriorityQueue(Hand, *const fn (card: u8) u32, handLessThan).init(allocator, cardValueJoker);
-    defer hands.deinit();
+    var hands: std.PriorityQueue(Hand, *const fn (card: u8) u32, handLessThan) = .initContext(&cardValueJoker);
+    defer hands.deinit(allocator);
     while (line_iterator.next()) |line| {
-        hands.add(Hand.FromSlice(line, true)) catch unreachable;
+        try hands.push(allocator, try Hand.FromSlice(line, true));
     }
 
     var total: u64 = 0;
     var rank: u64 = 1;
-    while (hands.removeOrNull()) |hand| : (rank += 1) {
+    while (hands.pop()) |hand| : (rank += 1) {
         total += hand.bid * rank;
     }
 
-    return total;
+    return .number(total);
 }
 
 fn cardValue(card: u8) u32 {
@@ -112,7 +105,7 @@ const HandType = enum(u8) {
                 },
                 else => result,
             };
-            if (@intFromEnum(r) > @intFromEnum(result)) {
+            if (@backingInt(r) > @backingInt(result)) {
                 result = r;
             }
         }
@@ -147,12 +140,12 @@ const Hand = struct {
     type: HandType,
     bid: u64,
 
-    fn FromSlice(input: []const u8, useJoker: bool) Hand {
+    fn FromSlice(input: []const u8, useJoker: bool) !Hand {
         const hand: [5]u8 = .{ input[0], input[1], input[2], input[3], input[4] };
         return .{
             .hand = hand,
             .type = HandType.Determine(hand, useJoker),
-            .bid = std.fmt.parseInt(u64, input[6..], 10) catch unreachable,
+            .bid = try std.fmt.parseInt(u64, input[6..], 10),
         };
     }
 };
@@ -165,17 +158,27 @@ fn handLessThan(valueFn: *const fn (u8) u32, a: Hand, b: Hand) std.math.Order {
         }
         return std.math.order(valueFn(a.hand[index]), valueFn(b.hand[index]));
     }
-    return std.math.order(@intFromEnum(a.type), @intFromEnum(b.type));
+    return std.math.order(@backingInt(a.type), @backingInt(b.type));
 }
 
 test "part_1.sample_1" {
-    const result = part_one(std.testing.allocator, sample_1) orelse return error.SkipZigTest;
-    try std.testing.expectEqual(6440, result);
+    var result = try part_one(std.testing.allocator, sample_1);
+    defer result.deinit();
+    switch (result) {
+        .Empty => return error.SkipZigTest,
+        .Number => |n| try std.testing.expectEqual(6440, n),
+        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+    }
 }
 
 test "part_2.sample_1" {
-    const result = part_two(std.testing.allocator, sample_1) orelse return error.SkipZigTest;
-    try std.testing.expectEqual(5905, result);
+    var result = try part_two(std.testing.allocator, sample_1);
+    defer result.deinit();
+    switch (result) {
+        .Empty => return error.SkipZigTest,
+        .Number => |n| try std.testing.expectEqual(5905, n),
+        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+    }
 }
 
 const sample_1: []const u8 =

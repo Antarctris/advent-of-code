@@ -1,0 +1,474 @@
+#!/usr/bin/env bash
+# aoc - shared, language-agnostic Advent of Code tooling.
+#
+# Usage:
+#   aoc [year] <day> [open]      scaffold + fetch (if needed), then open/attach the zellij session
+#   aoc [year] <day> new [title] scaffold solution file, fetch input and title (each only if missing)
+#   aoc [year] <day> bench       release build, answers, hyperfine timing, update record + README
+#   aoc [year] <day> title [t]   set the title by hand, or re-fetch it from the puzzle page
+#   aoc [year] bench-all         bench every day that has a solution file
+#   aoc [year] readme            re-render README.md from solution_record.json
+#   aoc [year] watch debug|release   watcher loops used by the zellij panes
+#
+# The year is a two-digit directory name (or 20YY); without it, the year directory
+# containing $PWD is used. Each year provides an `aoc.sh` (see 23/aoc.sh for the contract).
+# Solution binaries are called as: <cmd...> <day> <part 0|1|2> <input-file>
+#   part 1/2: print only the answer, exit 0 (or exit 2 = not implemented)
+#   part 0:   read the input and exit (baseline for process start + input read)
+
+set -euo pipefail
+export LC_ALL=C
+
+AOC_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+AOC_SELF="$AOC_ROOT/aoc"
+RECORD=solution_record.json
+REPORT=README.md
+ORIG_ARGS=("$@")
+
+die() { printf '\033[31maoc: %s\033[0m\n' "$*" >&2; exit 1; }
+warn() { printf '\033[33maoc: %s\033[0m\n' "$*" >&2; }
+info() { printf '\033[2m%s\033[0m\n' "$*" >&2; }
+usage() { sed -n '2,/^$/{s/^# \{0,1\}//;p}' "$AOC_SELF"; exit "${1:-0}"; }
+
+# ---------------------------------------------------------------------------
+# argument parsing
+# ---------------------------------------------------------------------------
+
+(($#)) || usage 1
+[[ $1 == -h || $1 == --help || $1 == help ]] && usage
+
+nums=()
+while (($#)) && [[ $1 =~ ^[0-9]+$ ]]; do nums+=("$1"); shift; done
+CMD="${1:-open}"
+(($#)) && shift
+
+cwd_year() {
+    local d=$PWD
+    while [[ $d != / && -n $d ]]; do
+        if [[ ${d%/*} == "$AOC_ROOT" && -f $d/aoc.sh ]]; then echo "${d##*/}"; return; fi
+        d=${d%/*}
+    done
+    return 1
+}
+
+year_arg="" day_arg=""
+case $CMD in
+    readme | bench-all | watch | _changed | _release)
+        year_arg=${nums[0]:-}
+        ;;
+    open | new | bench | title)
+        case ${#nums[@]} in
+            0) die "day missing (try: aoc --help)" ;;
+            1) day_arg=${nums[0]} ;;
+            *) year_arg=${nums[0]} day_arg=${nums[1]} ;;
+        esac
+        ;;
+    *) die "unknown command '$CMD' (try: aoc --help)" ;;
+esac
+
+if [[ -n $year_arg ]]; then
+    YEAR=${year_arg: -2}
+else
+    YEAR=$(cwd_year) || die "not inside a year directory, give the year explicitly"
+fi
+YEAR_DIR="$AOC_ROOT/$YEAR"
+FULL_YEAR="20$YEAR"
+[[ -f $YEAR_DIR/aoc.sh ]] || die "$YEAR_DIR/aoc.sh not found"
+cd "$YEAR_DIR"
+
+# shellcheck source=23/aoc.sh
+source ./aoc.sh
+for v in AOC_LANG AOC_DAYS AOC_SOLUTION_FMT; do [[ -n ${!v:-} ]] || die "aoc.sh must set $v"; done
+for f in aoc_build_debug aoc_build_release aoc_test; do declare -F "$f" >/dev/null || die "aoc.sh must define $f"; done
+((${#AOC_CMD_DEBUG[@]} && ${#AOC_CMD_RELEASE[@]})) || die "aoc.sh must set AOC_CMD_DEBUG and AOC_CMD_RELEASE"
+
+if [[ -n $day_arg ]]; then
+    DAY=$((10#$day_arg))
+    ((DAY <= AOC_DAYS)) || die "$FULL_YEAR has only $AOC_DAYS days"
+fi
+
+# Re-run inside the year's direnv environment (root flake + year flake) if tools are missing.
+ensure_env() {
+    # Guard against re-exec loops. It holds the year dir of the re-exec and is removed right
+    # away, so it never leaks into children (zellij panes, shells) whose environment may
+    # change later, e.g. when direnv unloads the year env after a `cd`.
+    local reexeced=${AOC_ENV_LOADED:-}
+    unset AOC_ENV_LOADED
+    local t missing=()
+    for t in curl jq hyperfine watchexec ${AOC_REQUIRES[@]+"${AOC_REQUIRES[@]}"}; do
+        command -v "$t" >/dev/null || missing+=("$t")
+    done
+    ((${#missing[@]})) || return 0
+    if [[ $reexeced != "$YEAR_DIR" ]] && command -v direnv >/dev/null; then
+        export AOC_ENV_LOADED=$YEAR_DIR
+        exec direnv exec "$YEAR_DIR" "$AOC_SELF" "${ORIG_ARGS[@]}"
+    fi
+    die "missing tools even after loading $YEAR_DIR/.envrc: ${missing[*]} (is it allowed? run 'direnv allow' in $AOC_ROOT and $YEAR_DIR)"
+}
+ensure_env
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+
+dd() { printf %02d "$1"; }
+solution_file() { printf "$AOC_SOLUTION_FMT" "$1"; }
+input_file() { echo "input/$(dd "$1").txt"; }
+
+# Runs a function from aoc.sh with a timeout (timeout(1) cannot run shell functions).
+with_timeout() {
+    local secs=$1; shift
+    timeout "$secs" bash -c 'source ./aoc.sh; "$@"' _ "$@"
+}
+
+record() {
+    if [[ -f $RECORD ]]; then cat "$RECORD"; else jq -n --arg lang "$AOC_LANG" '{lang: $lang, results: []}'; fi
+}
+
+# record_update [jq args...] FILTER - rewrites the record atomically
+UPSERT='def upsert($id; f): .results |= ((if any(.[]; .id == $id) then . else . + [{id: $id, title: null, part_one: null, part_two: null}] end) | map(if .id == $id then f else . end) | sort_by(.id));'
+record_update() {
+    local tmp
+    tmp=$(mktemp "$RECORD.XXXXXX")
+    if record | jq --indent 4 "$@" >"$tmp"; then mv "$tmp" "$RECORD"; else rm -f "$tmp"; return 1; fi
+}
+
+get_title() { record | jq -r --argjson d "$1" '.results[] | select(.id == $d) | .title // empty'; }
+set_title() {
+    record_update --argjson d "$1" --arg t "$2" "$UPSERT"' upsert($d; .title = $t)'
+    info "title of day $1: $2"
+}
+
+# ---------------------------------------------------------------------------
+# fetching (adventofcode.com) - every request is made at most once per day
+# ---------------------------------------------------------------------------
+
+fetch() { # url output-file
+    local ua_file="$AOC_ROOT/.user-agent.txt" session_file="$AOC_ROOT/.session.txt" tmp
+    [[ -s $ua_file ]] || die "create $ua_file with a User-Agent like 'github.com/<you>/advent-of-code by <contact>' (requested by AoC for automated tools)"
+    [[ -s $session_file ]] || die "session cookie missing: $session_file"
+    tmp=$(mktemp)
+    info "GET $1"
+    if curl --fail --silent --show-error -A "$(<"$ua_file")" -H "Cookie: session=$(<"$session_file")" -o "$tmp" "$1"; then
+        mv "$tmp" "$2"
+    else
+        rm -f "$tmp"
+        warn "request failed: $1 (not retried automatically)"
+        return 1
+    fi
+}
+
+unlocked() { # puzzles unlock at midnight EST = 05:00 UTC
+    (($(date +%s) >= $(date -u -d "$FULL_YEAR-12-$(dd "$1") 05:00" +%s)))
+}
+
+puzzle_url() { echo "https://adventofcode.com/$FULL_YEAR/day/$1"; }
+
+fetch_input() {
+    local d=$1
+    unlocked "$d" || { warn "day $d is not unlocked yet"; return 1; }
+    mkdir -p input
+    fetch "$(puzzle_url "$d")/input" "$(input_file "$d")"
+}
+
+fetch_title() {
+    local d=$1 page title=""
+    unlocked "$d" || { warn "day $d is not unlocked yet"; return 1; }
+    page=$(mktemp)
+    if fetch "$(puzzle_url "$d")" "$page"; then
+        title=$(grep -oP '<h2>--- \K.*?(?= ---</h2>)' "$page" | head -n1 |
+            sed -e 's/&amp;/\&/g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&apos;/'"'"'/g; s/&#39;/'"'"'/g') || true
+    fi
+    rm -f "$page"
+    # Store a fallback too, so a failed fetch/parse is never repeated automatically.
+    [[ -n $title ]] || { warn "could not get the title, using fallback (fix with: aoc $YEAR $d title \"...\")"; title="Day $d"; }
+    set_title "$d" "$title"
+}
+
+# ---------------------------------------------------------------------------
+# commands
+# ---------------------------------------------------------------------------
+
+cmd_new() { # day [title]
+    local d=$1 file rc=0
+    file=$(solution_file "$d")
+    if [[ ! -e $file && -n ${AOC_TEMPLATE:-} && -f $AOC_TEMPLATE ]] && ((d != 0)); then
+        cp -L "$AOC_TEMPLATE" "$file"
+        info "created $file from $AOC_TEMPLATE"
+        if declare -F aoc_on_new >/dev/null; then aoc_on_new "$d"; fi
+    fi
+    ((d != 0)) || return 0
+    [[ -f $(input_file "$d") ]] || fetch_input "$d" || rc=1
+    if [[ -n ${2:-} ]]; then
+        set_title "$d" "$2"
+    elif [[ -z $(get_title "$d") ]]; then
+        fetch_title "$d" || true
+    fi
+    return $rc
+}
+
+cmd_title() { # day [title]
+    if [[ -n ${2:-} ]]; then set_title "$1" "$2"; else fetch_title "$1"; fi
+    cmd_readme
+}
+
+# capture ARRAY_NAME day part: runs the solution once, sets ANSWER, RC and US (microseconds)
+capture() {
+    local -n _argv=$1
+    local t0 t1
+    t0=$(date +%s%N)
+    set +e
+    ANSWER=$("${_argv[@]}" "$2" "$3" "$(input_file "$2")")
+    RC=$?
+    set -e
+    t1=$(date +%s%N)
+    US=$(((t1 - t0) / 1000))
+}
+
+fmt_us() { printf '%d.%03d' $(($1 / 1000)) $(($1 % 1000)); } # microseconds -> "x.yyy" ms
+
+# hyperfine_json day part warmup runs-args... -> {mean_ms, min_ms, stddev_ms, runs}
+hyperfine_json() {
+    local d=$1 p=$2 json err cmdline
+    shift 2
+    json=$(mktemp) err=$(mktemp)
+    cmdline=$(printf '%q ' "${AOC_CMD_RELEASE[@]}" "$d" "$p" "$(input_file "$d")")
+    if ! hyperfine -N --style none "$@" --export-json "$json" -- "$cmdline" >/dev/null 2>"$err"; then
+        cat "$err" >&2
+        rm -f "$json" "$err"
+        return 1
+    fi
+    # hyperfine >= 2 reports statistics under .summary.time_wall_clock, older versions at the top level
+    jq -c '.results[0] | (.summary.time_wall_clock // (. + {count: (.times | length)}))
+        | {mean_ms: (.mean * 1000), min_ms: (.min * 1000), stddev_ms: ((.stddev // 0) * 1000), runs: .count}' "$json" || { rm -f "$json" "$err"; return 1; }
+    rm -f "$json" "$err"
+}
+
+# bench_part day part -> prints stats JSON (or null) on stdout, human output on stderr
+bench_part() {
+    local d=$1 p=$2 stats
+    capture AOC_CMD_RELEASE "$d" "$p"
+    case $RC in
+        0) ;;
+        2) printf 'Part %d: \033[2mnot implemented\033[0m\n' "$p" >&2; echo null; return ;;
+        *) printf '\033[31mPart %d: exited with %d\033[0m\n' "$p" "$RC" >&2; return 1 ;;
+    esac
+    printf 'Part %d: \033[1m%s\033[0m\n' "$p" "$ANSWER" >&2
+    if ((d == 0)); then
+        echo null
+        return
+    elif ((US > 30000000)); then # > 30 s: the single run is the measurement
+        stats=$(jq -nc --argjson us "$US" '{mean_ms: ($us / 1000), min_ms: ($us / 1000), stddev_ms: null, runs: 1}')
+    elif ((US > 1000000)); then # > 1 s: a few runs
+        info "        ~$(fmt_us "$US") ms per run, measuring 3 runs..."
+        stats=$(hyperfine_json "$d" "$p" --warmup 0 --runs 3) || return 1
+    else
+        stats=$(hyperfine_json "$d" "$p" --warmup 3 --min-runs 10) || return 1
+    fi
+    jq -r '"        \(.mean_ms * 1000 | round / 1000) ms ± \((.stddev_ms // 0) * 1000 | round / 1000)  (min \(.min_ms * 1000 | round / 1000), \(.runs) runs)"' <<<"$stats" >&2
+    echo "$stats"
+}
+
+cmd_bench() { # day [--no-build]
+    local d=$1 p1 p2 base
+    [[ -f $(input_file "$d") ]] || die "missing $(input_file "$d") (run: aoc $YEAR $d new)"
+    if [[ ${2:-} != --no-build ]]; then
+        printf '\033[1;32mRELEASE BUILD\033[0m\n' >&2
+        aoc_build_release
+    fi
+    printf '\033[1;32mDay %d\033[0m\n' "$d" >&2
+    p1=$(bench_part "$d" 1) || return 1
+    p2=$(bench_part "$d" 2) || return 1
+    ((d != 0)) || return 0
+    base=$(hyperfine_json "$d" 0 --warmup 3 --min-runs 10) || return 1
+    base=$(jq '.mean_ms' <<<"$base")
+    info "        baseline (startup + input read): $(jq -r '. * 1000 | round / 1000' <<<"$base") ms"
+    record_update --argjson d "$d" --argjson p1 "$p1" --argjson p2 "$p2" --argjson base "$base" \
+        --arg lang "$AOC_LANG" --arg date "$(date +%F)" \
+        "$UPSERT"' .lang = $lang | upsert($d; .part_one = $p1 | .part_two = $p2 | .baseline_ms = $base | .measured = $date)'
+    cmd_readme
+}
+
+cmd_bench_all() {
+    local d failed=()
+    aoc_build_release
+    for ((d = 1; d <= AOC_DAYS; d++)); do
+        [[ -f $(solution_file "$d") ]] || continue
+        cmd_new "$d" || { failed+=("$d"); continue; }
+        cmd_bench "$d" --no-build || failed+=("$d")
+    done
+    ((${#failed[@]} == 0)) || die "failed days: ${failed[*]}"
+}
+
+cmd_readme() {
+    local links
+    links=$(for ((d = 1; d <= AOC_DAYS; d++)); do solution_file "$d"; echo; done | jq -R . | jq -sc .)
+    record | jq -r --arg year "$FULL_YEAR" --argjson days "$AOC_DAYS" --argjson links "$links" '
+        def spaces($n): if $n > 0 then " " * $n else "" end;
+        def pad($w): . + spaces($w - length);
+        def lpad($w): spaces($w - length) + .;
+        def fmt3: (. * 1000 | round) as $n | "\($n / 1000 | floor).\("000\($n % 1000)" | .[-3:])";
+        def cell: if . == null then "-" elif type == "number" then fmt3 else "\(.mean_ms | fmt3) (\(.min_ms | fmt3))" end;
+
+        (.results | map(select(.id >= 1 and .id <= $days)) | sort_by(.id)) as $rs
+        | ([$rs[] | .part_one, .part_two | objects] | length > 0) as $measured
+        | (if $measured then ["Part 1 (ms)", "Part 2 (ms)"] else ["Time (ms)", "Time (ms)"] end) as $labels
+        | ([10, ($labels[] | length), ($rs[] | .part_one, .part_two | cell | length)] | max) as $w
+        | [ foreach $rs[] as $r ({stars: 0};
+                .one = ($r.part_one != null)
+                | .stars += (if .one then 1 else 0 end)
+                # the last star of the year is granted once all others are collected
+                | .two = ($r.part_two != null or .stars == $days * 2 - 1)
+                | .stars += (if $r.part_two != null then 1 else 0 end);
+                "| \("[\($r.title // "Day \($r.id)")](\($links[$r.id - 1]))" | pad(61)) |  \(if .one then "⭐" else "  " end)\(if .two then "⭐" else "  " end) | \($r.part_one | cell | lpad($w)) | \($r.part_two | cell | lpad($w)) |"
+            ) ] as $rows
+        | ([$rs[].baseline_ms | numbers] | sort) as $base
+        | "| \($year | pad(61)) | Stars | \($labels[0] | pad($w)) | \($labels[1] | pad($w)) |",
+          "|\("-" * 63)|:-----:|\("-" * ($w + 1)):|\("-" * ($w + 1)):|",
+          $rows[],
+          if $measured then
+            "",
+            "Times in ms as _mean (min)_, measured with [hyperfine](https://github.com/sharkdp/hyperfine): every part runs as its own process, including process startup and reading the input\(if ($base | length) > 0 then " (baseline ≈ \($base[($base | length) / 2 | floor] | fmt3) ms)" else "" end). Language: \(.lang)."
+          else empty end
+    ' >"$REPORT.tmp"
+    mv "$REPORT.tmp" "$REPORT"
+}
+
+# ---------------------------------------------------------------------------
+# watch mode (zellij panes)
+# ---------------------------------------------------------------------------
+
+STATE=.aoc
+TRIGGER=$STATE/release-trigger
+
+sticky_day() { cat "$STATE/day" 2>/dev/null || echo "${AOC_DAY:-0}"; }
+
+day_of_path() { # path relative to the year dir -> day, if it belongs to one
+    local p=$1 d
+    if [[ $p =~ ^input/([0-9]+)\.txt$ ]]; then echo $((10#${BASH_REMATCH[1]})); return; fi
+    for ((d = 0; d <= AOC_DAYS; d++)); do
+        [[ $p == "$(solution_file "$d")" ]] && { echo "$d"; return; }
+    done
+    return 1
+}
+
+cmd_watch() {
+    mkdir -p "$STATE"
+    case ${1:-} in
+        debug)
+            local w args=()
+            for w in ${AOC_WATCH[@]+"${AOC_WATCH[@]}"} input; do [[ -e $w ]] && args+=(-w "$w"); done
+            exec watchexec "${args[@]}" --no-discover-ignore \
+                -i '**/4913' -i '**/*~' -i '**/*.sw?' -i '**/.*.tmp' \
+                --on-busy-update restart --emit-events-to file --clear --shell none \
+                -- "$AOC_SELF" "$YEAR" _changed
+            ;;
+        release)
+            [[ -f $TRIGGER ]] || : >"$TRIGGER"
+            exec watchexec -w "$STATE" -f '**/release-trigger' --no-discover-ignore \
+                --on-busy-update restart --postpone --clear --shell none \
+                -- "$AOC_SELF" "$YEAR" _release
+            ;;
+        *) die "usage: aoc [year] watch debug|release" ;;
+    esac
+}
+
+# Downloads a missing input when its solution file is saved. A failed request is
+# remembered and not repeated on every save; `aoc <day> new` retries it by hand.
+watch_fetch_input() {
+    local d=$1 failed="$STATE/input-fetch-failed-$(dd "$1")"
+    ((d != 0)) || return 0
+    [[ ! -f $(input_file "$d") ]] || { rm -f "$failed"; return 0; }
+    if [[ -f $failed ]]; then
+        warn "input for day $d missing, an earlier download failed (retry: aoc $YEAR $d new)"
+        return 0
+    fi
+    unlocked "$d" || { warn "day $d is not unlocked yet, no input"; return 0; }
+    # Subshell: a missing User-Agent/session file aborts only the download, not the cycle.
+    if (fetch_input "$d"); then
+        info "downloaded $(input_file "$d")"
+    else
+        : >"$failed"
+    fi
+}
+
+# Debug cycle of the top pane: tests -> debug runs -> trigger the release pane.
+cmd_changed() {
+    local day="" solution_saved="" line p d rc
+    if [[ -n ${WATCHEXEC_EVENTS_FILE:-} && -f $WATCHEXEC_EVENTS_FILE ]]; then
+        while IFS= read -r line; do
+            p=${line#*:}
+            p=${p#"$YEAR_DIR/"}
+            if d=$(day_of_path "$p"); then
+                day=$d
+                [[ $p == "$(solution_file "$d")" ]] && solution_saved=1
+            fi
+        done <"$WATCHEXEC_EVENTS_FILE"
+    fi
+    if [[ -n $day ]]; then echo "$day" >"$STATE/day"; else day=$(sticky_day); fi
+
+    echo cancel >"$TRIGGER"
+    if [[ -n $solution_saved ]]; then watch_fetch_input "$day"; fi
+    printf '\033[1;34mDay %d - TESTS\033[0m\n' "$day"
+    with_timeout 30 aoc_test "$day" || { [[ $? == 124 ]] && printf '\033[31mTEST TIMEOUT\033[0m\n'; return 1; }
+
+    [[ -f $(input_file "$day") ]] || { warn "no input for day $day"; return 0; }
+    printf '\n\033[0;33mDEBUG BUILD\033[0m\n'
+    aoc_build_debug
+    for p in 1 2; do
+        set +e
+        ANSWER=$(timeout 60 "${AOC_CMD_DEBUG[@]}" "$day" "$p" "$(input_file "$day")")
+        rc=$?
+        set -e
+        case $rc in
+            0) printf 'Part %d: \033[1m%s\033[0m\n' "$p" "$ANSWER" ;;
+            2) printf 'Part %d: \033[2mnot implemented\033[0m\n' "$p" ;;
+            124) printf 'Part %d: \033[33mTIMEOUT (60 s)\033[0m\n' "$p" ;;
+            *) printf '\033[31mPart %d: exited with %d\033[0m\n' "$p" "$rc"; return 1 ;;
+        esac
+    done
+    echo "$day" >"$TRIGGER"
+}
+
+# Release cycle of the bottom pane, started whenever the trigger file changes.
+cmd_release() {
+    local t
+    t=$(cat "$TRIGGER" 2>/dev/null || true)
+    if [[ $t =~ ^[0-9]+$ ]]; then
+        cmd_bench "$t"
+    else
+        info "waiting for tests to pass..."
+    fi
+}
+
+cmd_open() {
+    cmd_new "$DAY" || warn "continuing without everything fetched"
+    mkdir -p "$STATE"
+    echo "$DAY" >"$STATE/day"
+
+    local session="advent-of-code.$YEAR" sessions
+    sessions=$(zellij list-sessions --no-formatting 2>/dev/null || true)
+    # Delete an old, exited session, so zellij doesn't resurrect it and we get a fresh one.
+    if grep -q "^$session .*EXITED" <<<"$sessions"; then
+        zellij delete-session "$session"
+    elif grep -q "^$session " <<<"$sessions"; then
+        # Reattach to sessions that were detached on purpose (e.g. unsaved changes).
+        # The panes pick up the new day from .aoc/day on the next save.
+        exec zellij attach "$session"
+    fi
+    export AOC_ROOT AOC_DAY=$DAY AOC_FILE
+    AOC_FILE=$(solution_file "$DAY")
+    exec zellij -s "$session" -n "$AOC_ROOT/aoc.kdl"
+}
+
+case $CMD in
+    open) cmd_open ;;
+    new) cmd_new "$DAY" "${1:-}" && cmd_readme ;;
+    title) cmd_title "$DAY" "${1:-}" ;;
+    bench) cmd_bench "$DAY" ;;
+    bench-all) cmd_bench_all ;;
+    readme) cmd_readme ;;
+    watch) cmd_watch "${1:-}" ;;
+    _changed) cmd_changed ;;
+    _release) cmd_release ;;
+esac

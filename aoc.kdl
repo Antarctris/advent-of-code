@@ -1,0 +1,23 @@
+// Layout used by `aoc <day>`: editor left, debug (tests + debug runs) top right,
+// release (answers + hyperfine timing) bottom right. Started in the year directory.
+layout {
+    pane size=1 borderless=true {
+        plugin location="tab-bar"
+    }
+    pane split_direction="vertical" {
+        pane name="nvim" command="bash" {
+            args "-c" "nvim \"$AOC_FILE\"; bash"
+        }
+        pane split_direction="horizontal" {
+            pane name="debug: tests + runs" size="80%" command="bash" {
+                args "-c" "\"$AOC_ROOT/aoc\" watch debug; bash"
+            }
+            pane name="release: answers + timing" size="20%" command="bash" {
+                args "-c" "\"$AOC_ROOT/aoc\" watch release; bash"
+            }
+        }
+    }
+    pane size=1 borderless=true {
+        plugin location="status-bar"
+    }
+}

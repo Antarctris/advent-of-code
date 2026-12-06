@@ -29,6 +29,7 @@ pub fn indexOfAnySeriesPos(
     values: []const T,
     series_len: usize,
 ) ?usize {
+    if (series_len > slice.len) return null;
     if (start_index > slice.len - series_len) return null;
     slice: for (start_index..slice.len - series_len + 1) |i| {
         series: for (i..i + series_len) |si| {
@@ -78,6 +79,7 @@ pub fn countAnySeries(
         i = idx + series_len;
         found += 1;
     }
+    return found;
 }
 
 pub fn sum(comptime T: type, slice: []const T) T {
@@ -120,4 +122,21 @@ pub fn NumberIterator(comptime T: type) type {
             return acc;
         }
     };
+}
+
+test "series" {
+    const slice = "aab.bba..ab";
+    try std.testing.expectEqual(0, indexOfAnySeries(u8, slice, "ab", 3));
+    try std.testing.expectEqual(3, indexAfterAnySeries(u8, slice, "ab", 3));
+    try std.testing.expectEqual(3, countAnySeries(u8, slice, "ab", 2));
+    try std.testing.expectEqual(1, eqlTolerance(u8, "abc", "abd", 1));
+    try std.testing.expectEqual(null, eqlTolerance(u8, "abc", "xyz", 1));
+    try std.testing.expectEqual(6, sum(u8, &.{ 1, 2, 3 }));
+}
+
+test tokenizeNumbers {
+    var it = tokenizeNumbers(u32, "x=12, y=345;");
+    try std.testing.expectEqual(12, it.next());
+    try std.testing.expectEqual(345, it.next());
+    try std.testing.expectEqual(null, it.next());
 }
