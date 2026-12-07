@@ -23,6 +23,9 @@ AOC_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 AOC_SELF="$AOC_ROOT/aoc"
 RECORD=solution_record.json
 REPORT=README.md
+# stored times are replaced only if > BENCH_MIN_GAIN faster or > BENCH_TOLERANCE slower (fractions)
+BENCH_MIN_GAIN=${AOC_BENCH_MIN_GAIN:-0.02}
+BENCH_TOLERANCE=${AOC_BENCH_TOLERANCE:-0.1}
 ORIG_ARGS=("$@")
 
 die() { printf '\033[31maoc: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -283,9 +286,32 @@ cmd_bench() { # day [--no-build]
     base=$(hyperfine_json "$d" 0 --warmup 3 --min-runs 10) || return 1
     base=$(jq '.mean_ms' <<<"$base")
     info "        baseline (startup + input read): $(jq -r '. * 1000 | round / 1000' <<<"$base") ms"
+    local old new
+    old=$(record | jq -c --argjson d "$d" '.results[] | select(.id == $d)')
     record_update --argjson d "$d" --argjson p1 "$p1" --argjson p2 "$p2" --argjson base "$base" \
-        --arg lang "$AOC_LANG" --arg date "$(date +%F)" \
-        "$UPSERT"' .lang = $lang | upsert($d; .part_one = $p1 | .part_two = $p2 | .baseline_ms = $base | .measured = $date)'
+        --arg lang "$AOC_LANG" --arg date "$(date +%F)" --argjson tol "$BENCH_TOLERANCE" \
+        --argjson gain "$BENCH_MIN_GAIN" \
+        "$UPSERT"'
+        # keep a stored time unless the new mean is faster by more than the minimum gain, or slower
+        # by more than the tolerance, so repeated benchmarks do not churn the record (and git)
+        # with measurement noise
+        def mean: if type == "object" then .mean_ms else . end;
+        def pick($old; $new):
+            if ($old | type) == ($new | type) and ($new | type) != "null"
+                and ($new | mean) >= ($old | mean) * (1 - $gain) and ($new | mean) <= ($old | mean) * (1 + $tol)
+            then $old else $new end;
+        .lang = $lang
+        | upsert($d;
+            (. as $o | .part_one = pick($o.part_one; $p1) | .part_two = pick($o.part_two; $p2)
+                | .baseline_ms = pick($o.baseline_ms; $base)) as $n
+            | if [$n.part_one, $n.part_two, $n.baseline_ms] == [.part_one, .part_two, .baseline_ms] and .measured != null
+              then . else $n | .measured = $date end)'
+    new=$(record | jq -c --argjson d "$d" '.results[] | select(.id == $d)')
+    if [[ $old == "$new" ]]; then
+        info "        record unchanged (within -$(jq -n "$BENCH_MIN_GAIN * 100") % / +$(jq -n "$BENCH_TOLERANCE * 100") % of the stored times)"
+    else
+        info "        record updated"
+    fi
     cmd_readme
 }
 
