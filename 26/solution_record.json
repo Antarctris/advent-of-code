@@ -36,6 +36,12 @@
             "title": "Day 6: Obscured Airfield",
             "part_one": 2.303398,
             "part_two": 3.46989
+        },
+        {
+            "id": 7,
+            "title": "Day 7: Lava Flows",
+            "part_one": 3.085389,
+            "part_two": 2.247501
         }
     ]
 }

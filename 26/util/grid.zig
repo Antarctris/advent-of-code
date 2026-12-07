@@ -17,20 +17,20 @@ pub const Vec2 = struct {
         return .{ .x = self.x * -1, .y = self.y * -1 };
     }
 
-    pub fn perpendicular(self: Vec2) Vec2 {
-        return .{ .x = self.y, .y = -self.x };
+    pub fn abs(self: Vec2) Vec2 {
+        return .{ .x = @intCast(@abs(self.x)), .y = @intCast(@abs(self.y)) };
     }
 
-    pub fn translate(self: Vec2, other: Vec2) Vec2 {
-        return .{ .x = self.x + other.x, .y = self.y + other.y };
+    pub fn perpendicular(self: Vec2) Vec2 {
+        return .{ .x = self.y, .y = -self.x };
     }
 
     pub fn times(self: Vec2, n: i64) Vec2 {
         return .{ .x = self.x * n, .y = self.y * n };
     }
 
-    pub fn abs(self: Vec2) Vec2 {
-        return .{ .x = @intCast(@abs(self.x)), .y = @intCast(@abs(self.y)) };
+    pub fn translate(self: Vec2, other: Vec2) Vec2 {
+        return .{ .x = self.x + other.x, .y = self.y + other.y };
     }
 
     pub fn min(self: Vec2, other: Vec2) Vec2 {
@@ -39,6 +39,10 @@ pub const Vec2 = struct {
 
     pub fn max(self: Vec2, other: Vec2) Vec2 {
         return .{ .x = @max(self.x, other.x), .y = @max(self.y, other.y) };
+    }
+
+    pub fn mid(self: Vec2, other: Vec2) Vec2 {
+        return .{ .x = @divTrunc(self.x + other.x, 2), .y = @divTrunc(self.y + other.y, 2) };
     }
 
     // See https://en.wikipedia.org/wiki/Determinant
@@ -364,4 +368,5 @@ test Vec2 {
     try std.testing.expectEqual(4, a.chebyshevDistance(b));
     try std.testing.expectEqual(5.0, a.euclideanDistance(b));
     try std.testing.expectEqual(E, N.perpendicular().inverse());
+    try std.testing.expectEqual(Vec2.from(122, 460), Vec2.from(123, 456).mid(Vec2.from(121, 464)));
 }

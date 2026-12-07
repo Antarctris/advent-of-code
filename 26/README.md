@@ -6,3 +6,4 @@
 | [Day 4: Perilous Pier](src/solutions/day04.zig)               |  ⭐⭐ |      0.199 |      0.238 |
 | [Day 5: Rhythmix Factory](src/solutions/day05.zig)            |  ⭐⭐ |      0.029 |      0.002 |
 | [Day 6: Obscured Airfield](src/solutions/day06.zig)           |  ⭐⭐ |      2.303 |      3.470 |
+| [Day 7: Lava Flows](src/solutions/day07.zig)                  |  ⭐⭐ |      3.085 |      2.248 |
