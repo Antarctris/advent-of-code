@@ -5,19 +5,11 @@ const Allocator = std.mem.Allocator;
 
 const util = @import("util");
 const Vec2 = util.grid.Vec2;
-const Result = @import("solution").Result;
-
-// interface
-pub const title = "Day 7: Lava Flows";
+const Result = util.Result;
 
 // part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return solve(allocator, input, "SHOVEL");
-}
-
-// part 2
-pub fn part_two(allocator: Allocator, input: []const u8) !Result {
-    return solve(allocator, input, "X");
 }
 
 // original solution to part 1
@@ -36,7 +28,7 @@ pub fn search(allocator: Allocator, input: []const u8, needle: []const u8) !Resu
         if (std.mem.eql(u8, s, "at")) {
             const x = try std.fmt.parseInt(i64, key_it.next().?, 10);
             const y = try std.fmt.parseInt(i64, key_it.next().?, 10);
-            try resolved.put(allocator, key, Vec2.from(x, y));
+            try resolved.put(allocator, key, .{ x, y });
         } else {
             try queue.append(allocator, line);
         }
@@ -55,7 +47,7 @@ pub fn search(allocator: Allocator, input: []const u8, needle: []const u8) !Resu
             if (std.mem.eql(u8, s1, "between")) {
                 if (resolved.get(s2)) |a| {
                     if (resolved.get(s4)) |b| {
-                        try resolved.put(allocator, key, a.mid(b));
+                        try resolved.put(allocator, key, @divTrunc(a + b, @as(Vec2, @splat(2))));
                         _ = queue.swapRemove(i);
                         break;
                     }
@@ -64,7 +56,7 @@ pub fn search(allocator: Allocator, input: []const u8, needle: []const u8) !Resu
                 if (resolved.get(s4)) |o| {
                     const x = try std.fmt.parseInt(i64, s1, 10);
                     const y = try std.fmt.parseInt(i64, s2, 10);
-                    try resolved.put(allocator, key, o.translate(Vec2.from(x, y)));
+                    try resolved.put(allocator, key, o + Vec2{ x, y });
                     _ = queue.swapRemove(i);
                     break;
                 }
@@ -74,10 +66,17 @@ pub fn search(allocator: Allocator, input: []const u8, needle: []const u8) !Resu
     }
 
     const shovel = resolved.get(needle).?;
-    const result = try std.fmt.allocPrint(allocator, "{d},{d}", .{ shovel.x, shovel.y });
+    const result = try std.fmt.allocPrint(allocator, "{d},{d}", .{ shovel[0], shovel[1] });
     defer allocator.free(result);
     return .string(allocator, result);
 }
+
+// part 2
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
+    return solve(allocator, input, "X");
+}
+
+// shared
 
 fn solve(allocator: Allocator, input: []const u8, needle: []const u8) !Result {
     var rows: std.ArrayListUnmanaged(Row) = .empty; // the active equations
@@ -180,6 +179,8 @@ fn id(name: []const u8) u32 {
     for (name) |ch| n = n * 27 + (ch - 'A' + 1); // A=1..Z=26; 0 is reserved so "A" != "AA"
     return n;
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

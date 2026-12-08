@@ -4,11 +4,9 @@ const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Result = @import("solution").Result;
+const Result = util.Result;
 
-// interface
-pub const title = "Day 1: Dusty Shed";
-
+// part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
 
@@ -37,6 +35,7 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return Result.number(result);
 }
 
+// part 2
 pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
 
@@ -64,6 +63,10 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
 
     return Result.number(result);
 }
+
+// shared
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

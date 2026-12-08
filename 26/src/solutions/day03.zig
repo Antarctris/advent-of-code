@@ -5,26 +5,24 @@ const Allocator = std.mem.Allocator;
 
 const util = @import("util");
 const grid = util.grid;
-const Result = @import("solution").Result;
+const Result = util.Result;
 
-// interface
-pub const title = "Day 3: Foggy Forest";
-
+// part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
-    var tree_map = try grid.ByteGrid.parse(allocator, input);
+    var tree_map = try grid.Bytes.parse(allocator, input);
     defer tree_map.deinit();
 
     var squares: u64 = 0;
 
     for (0..tree_map.width) |x| {
         for (0..tree_map.height) |y| {
-            const current: grid.Vec2 = grid.Vec2.from(x, y);
+            const current: grid.Vec2 = grid.vec2.from(.{ x, y });
             // If tree, check squares
             if (tree_map.get(current) == '#') {
                 for (1..tree_map.width - x) |s| {
-                    const b: grid.Vec2 = grid.Vec2.from(x + s, y);
-                    const c: grid.Vec2 = grid.Vec2.from(x + s, y + s);
-                    const d: grid.Vec2 = grid.Vec2.from(x, y + s);
+                    const b: grid.Vec2 = grid.vec2.from(.{ x + s, y });
+                    const c: grid.Vec2 = grid.vec2.from(.{ x + s, y + s });
+                    const d: grid.Vec2 = grid.vec2.from(.{ x, y + s });
                     if (!tree_map.isInBounds(c)) break;
                     if (tree_map.get(b) != '#') continue;
                     if (tree_map.get(c) != '#') continue;
@@ -38,8 +36,9 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return Result.number(squares);
 }
 
+// part 2
 pub fn part_two(allocator: Allocator, input: []const u8) !Result {
-    var tree_map = try grid.ByteGrid.parse(allocator, input);
+    var tree_map = try grid.Bytes.parse(allocator, input);
     defer tree_map.deinit();
 
     var squares: u64 = 0;
@@ -48,10 +47,10 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
         for (0..tree_map.height) |y| {
             for (1..tree_map.width - x) |s| {
                 for (0..s) |r| {
-                    const a: grid.Vec2 = grid.Vec2.from(x + r, y);
-                    const b: grid.Vec2 = grid.Vec2.from(x + s, y + r);
-                    const c: grid.Vec2 = grid.Vec2.from(x + s - r, y + s);
-                    const d: grid.Vec2 = grid.Vec2.from(x, y + s - r);
+                    const a: grid.Vec2 = grid.vec2.from(.{ x + r, y });
+                    const b: grid.Vec2 = grid.vec2.from(.{ x + s, y + r });
+                    const c: grid.Vec2 = grid.vec2.from(.{ x + s - r, y + s });
+                    const d: grid.Vec2 = grid.vec2.from(.{ x, y + s - r });
                     if (!tree_map.isInBounds(c)) break; // still suffices, x is bound by loops
                     if (tree_map.get(a) != '#') continue;
                     if (tree_map.get(b) != '#') continue;
@@ -65,6 +64,10 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
 
     return Result.number(squares);
 }
+
+// shared
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

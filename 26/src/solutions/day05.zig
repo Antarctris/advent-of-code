@@ -4,11 +4,9 @@ const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Result = @import("solution").Result;
+const Result = util.Result;
 
-// interface
-pub const title = "Day 5: Rhythmix Factory";
-
+// part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     var buttons = try parseButtons(allocator, input);
     defer buttons.deinit(allocator);
@@ -32,6 +30,7 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return .number(total_times);
 }
 
+// part 2
 pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     var buttons = try parseButtons(allocator, input);
     defer buttons.deinit(allocator);
@@ -59,6 +58,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(total_times);
 }
 
+// shared
+
 fn parseButtons(allocator: Allocator, input: []const u8) !std.ArrayList(Button) {
     var button_iterator = std.mem.tokenizeAny(u8, input, " \n");
     var buttons: std.ArrayList(Button) = .empty;
@@ -69,21 +70,21 @@ fn parseButtons(allocator: Allocator, input: []const u8) !std.ArrayList(Button) 
         } else if (std.mem.eql(u8, button_str, "[bksp]")) {
             try buttons.append(allocator, .{ .unary = bksp });
         } else if (button_str.len == 3) {
-            if (util.intFromDigit(button_str[1])) |value| {
+            if (util.parse.digit(button_str[1])) |value| {
                 try buttons.append(allocator, .{ .binary = .{
                     .op = append,
                     .value = value,
                 } });
             }
         } else if (button_str.len == 4 and button_str[1] == '*') {
-            if (util.intFromDigit(button_str[2])) |value| {
+            if (util.parse.digit(button_str[2])) |value| {
                 try buttons.append(allocator, .{ .binary = .{
                     .op = mult,
                     .value = value,
                 } });
             }
         } else if (button_str.len == 4 and button_str[1] == '/') {
-            if (util.intFromDigit(button_str[2])) |value| {
+            if (util.parse.digit(button_str[2])) |value| {
                 try buttons.append(allocator, .{ .binary = .{
                     .op = div,
                     .value = value,
@@ -92,8 +93,8 @@ fn parseButtons(allocator: Allocator, input: []const u8) !std.ArrayList(Button) 
         } else if (button_str.len == 6) {
             try buttons.append(allocator, .{ .ternary = .{
                 .op = replace,
-                .a = util.intFromDigit(button_str[1]).?,
-                .b = util.intFromDigit(button_str[4]).?,
+                .a = util.parse.digit(button_str[1]).?,
+                .b = util.parse.digit(button_str[4]).?,
             } });
         }
     }
@@ -158,6 +159,8 @@ fn oct(num: u64) u64 {
 fn bksp(num: u64) u64 {
     return div(num, 10);
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

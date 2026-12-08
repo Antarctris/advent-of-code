@@ -1,181 +1,83 @@
+//! CLI used by the shared `aoc` tool: advent-of-code <day> <part 1|2> <input-file> [<min-runs> [<budget-ms> [<deadline-ms>]]]
+//!
+//! Prints only the answer of the requested part. With benchmark arguments the part is run
+//! repeatedly on the already loaded input, at least <min-runs> times (default 1) and for at
+//! least <budget-ms> (default 0), but no further run is started once it would likely end
+//! after <deadline-ms> (default none). Without them it runs exactly once.
+//! With any of them a last line `<runs> <mean-ms> <min-ms> <stddev-ms>` follows the answer.
+//! Records and the README are handled by `aoc`.
+//! Exit codes: 0 = ok, 1 = usage/error, 2 = part not implemented.
+
 const std = @import("std");
 const Io = std.Io;
 const Allocator = std.mem.Allocator;
 
 const solutions = @import("solutions");
-const Result = @import("solution").Result;
 
-const YEAR = 2026;
-const DAYS = 12;
-const record_path = "solution_record.json";
-const report_path = "README.md";
+const Bench = struct { min_runs: u64 = 1, budget_ms: f64 = 0, deadline_ms: f64 = std.math.inf(f64) };
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const arena = init.arena.allocator();
 
-    var stdout_buffer: [1024]u8 = undefined;
-    var stdout_file_writer: Io.File.Writer = .init(.stdout(), io, &stdout_buffer);
-    const stdout = &stdout_file_writer.interface;
-    defer stdout.flush() catch {};
-
     const args = try init.minimal.args.toSlice(arena);
-    if (args.len != 2) {
-        std.debug.print("Number of day must be specified as first argument! No input read.\n", .{});
-        std.process.exit(1);
-    }
-    const day = std.fmt.parseUnsigned(u8, args[1], 10) catch {
-        std.debug.print("Argument given was not a number of day! Input not read.\n", .{});
-        std.process.exit(1);
-    };
+    if (args.len < 4 or args.len > 7) usage();
+    const day = std.fmt.parseUnsigned(u8, args[1], 10) catch usage();
+    const part = std.fmt.parseUnsigned(u8, args[2], 10) catch usage();
+    const input = try Io.Dir.cwd().readFileAlloc(io, args[3], arena, .limited(1 << 26)); // 64 MiB
+    var bench: Bench = .{};
+    if (args.len > 4) bench.min_runs = std.fmt.parseUnsigned(u64, args[4], 10) catch usage();
+    if (args.len > 5) bench.budget_ms = std.fmt.parseFloat(f64, args[5]) catch usage();
+    if (args.len > 6) bench.deadline_ms = std.fmt.parseFloat(f64, args[6]) catch usage();
+    const stats = args.len > 4;
 
     inline for (solutions.days) |entry| {
-        if (entry[0] == day) return runDay(entry[1], day, io, arena, stdout);
+        if (entry[0] == day) return switch (part) {
+            1 => run(entry[1].part_one, io, init.gpa, input, bench, stats),
+            2 => run(entry[1].part_two, io, init.gpa, input, bench, stats),
+            else => usage(),
+        };
     }
     std.debug.print("No solution for day {d} found in src/solutions/.\n", .{day});
     std.process.exit(1);
 }
 
-fn runDay(comptime Day: type, day: u8, io: Io, arena: Allocator, stdout: *Io.Writer) !void {
-    const path = try std.fmt.allocPrint(arena, "input/{d:0>2}.txt", .{day});
-    const input = try Io.Dir.cwd().readFileAlloc(io, path, arena, .limited(1 << 20));
-
-    try stdout.print("Processing...\n", .{});
-    try stdout.flush();
-
-    const ms_one = try runPart(io, arena, stdout, "Part 1", Day.part_one, input);
-    const ms_two = try runPart(io, arena, stdout, "Part 2", Day.part_two, input);
-
-    if (day != 0) {
-        try updateRecord(io, arena, .{
-            .id = day,
-            .title = Day.title,
-            .part_one = ms_one,
-            .part_two = ms_two,
-        });
-    }
-
-    try stdout.print("Done!\n", .{});
-}
-
-/// Runs one part, prints its result and returns the elapsed milliseconds, or null if the part is not implemented.
-fn runPart(
-    io: Io,
-    allocator: Allocator,
-    stdout: *Io.Writer,
-    label: []const u8,
-    part: fn (Allocator, []const u8) anyerror!Result,
-    input: []const u8,
-) !?f64 {
-    const start: Io.Clock.Timestamp = .now(io, .awake);
-    var result = try part(allocator, input);
-    defer result.deinit();
-    const elapsed = start.untilNow(io);
-    const ms = @as(f64, @floatFromInt(elapsed.raw.toNanoseconds())) / std.time.ns_per_ms;
-
-    switch (result) {
-        .Empty => return null,
-        .Number => |n| try stdout.print("{s}: {d}, {d:.3} ms\n", .{ label, n, ms }),
-        .String => |s| try stdout.print("{s}: {s}, {d:.3} ms\n", .{ label, s.bytes, ms }),
-    }
-    try stdout.flush();
-    return ms;
-}
-
-const YearRecord = struct {
-    lang: []const u8 = "Zig",
-    results: []ResultRecord,
-};
-
-const ResultRecord = struct {
-    id: u32,
-    title: []const u8,
-    part_one: ?f64,
-    part_two: ?f64,
-
-    /// Keeps the best time per part.
-    fn update(self: *ResultRecord, other: ResultRecord) void {
-        self.title = other.title;
-        inline for (.{ "part_one", "part_two" }) |field| {
-            if (@field(other, field)) |new| {
-                if (@field(self, field) == null or new < @field(self, field).?) @field(self, field) = new;
-            }
-        }
-    }
-
-    fn lessThan(_: void, a: ResultRecord, b: ResultRecord) bool {
-        return a.id < b.id;
-    }
-};
-
-fn updateRecord(io: Io, arena: Allocator, record: ResultRecord) !void {
-    const cwd = Io.Dir.cwd();
-
-    var results: std.ArrayList(ResultRecord) = .empty;
-    if (cwd.readFileAlloc(io, record_path, arena, .limited(1 << 16))) |old_file| {
-        const old = try std.json.parseFromSliceLeaky(YearRecord, arena, old_file, .{});
-        try results.appendSlice(arena, old.results);
-    } else |err| switch (err) {
-        error.FileNotFound => {},
-        else => return err,
-    }
-
-    for (results.items) |*existing| {
-        if (existing.id == record.id) {
-            existing.update(record);
-            break;
-        }
-    } else try results.append(arena, record);
-    std.mem.sortUnstable(ResultRecord, results.items, {}, ResultRecord.lessThan);
-
+fn run(comptime part: anytype, io: Io, gpa: Allocator, input: []const u8, b: Bench, stats: bool) !void {
     var buffer: [1024]u8 = undefined;
+    var file_writer: Io.File.Writer = .init(.stdout(), io, &buffer);
+    const stdout = &file_writer.interface;
 
-    // solution_record.json
-    {
-        const file = try cwd.createFile(io, record_path, .{});
-        defer file.close(io);
-        var file_writer = file.writer(io, &buffer);
-        const w = &file_writer.interface;
-        try w.print("{f}\n", .{std.json.fmt(YearRecord{ .results = results.items }, .{ .whitespace = .indent_4 })});
-        try w.flush();
+    // every run gets a fresh arena, so repeated runs neither leak nor see each other's memory
+    var arena: std.heap.ArenaAllocator = .init(gpa);
+    defer arena.deinit();
+    var runs: u64 = 0;
+    var total: f64 = 0;
+    var squares: f64 = 0;
+    var min: f64 = std.math.inf(f64);
+    // the first run also counts, so a long part is not run twice just to print its answer
+    while (runs == 0 or ((runs < b.min_runs or total < b.budget_ms) and total * @as(f64, @floatFromInt(runs + 1)) / @as(f64, @floatFromInt(runs)) <= b.deadline_ms)) : (runs += 1) {
+        _ = arena.reset(.retain_capacity);
+        const start: Io.Clock.Timestamp = .now(io, .awake);
+        var result = try part(arena.allocator(), input);
+        const ms = @as(f64, @floatFromInt(start.untilNow(io).raw.toNanoseconds())) / std.time.ns_per_ms;
+        defer result.deinit();
+        if (runs == 0) switch (result) {
+            .Empty => std.process.exit(2),
+            .Number => |n| try stdout.print("{d}\n", .{n}),
+            .String => |s| try stdout.print("{s}\n", .{s.bytes}),
+        };
+        total += ms;
+        squares += ms * ms;
+        min = @min(min, ms);
     }
-
-    // README.md
-    {
-        const file = try cwd.createFile(io, report_path, .{});
-        defer file.close(io);
-        var file_writer = file.writer(io, &buffer);
-        const w = &file_writer.interface;
-
-        try w.print(
-            \\| {d: <61} | Stars | Time (ms)  | Time (ms)  |
-            \\|---------------------------------------------------------------|:-----:|-----------:|-----------:|
-            \\
-        , .{YEAR});
-
-        var stars: usize = 0;
-        for (results.items) |rec| {
-            if (rec.id < 1 or rec.id > DAYS) continue;
-            const title = try std.fmt.allocPrint(arena, "[{s}](src/solutions/day{d:0>2}.zig)", .{ rec.title, rec.id });
-
-            stars += @intFromBool(rec.part_one != null);
-            const star_one = if (rec.part_one != null) "⭐" else "  ";
-            // The last star of the year is granted for free once all others are collected.
-            const star_two = if (rec.part_two != null or stars == DAYS * 2 - 1) "⭐" else "  ";
-            stars += @intFromBool(rec.part_two != null);
-
-            try w.print("| {s: <61} |  {s}{s} | {s: >10} | {s: >10} |\n", .{
-                title,
-                star_one,
-                star_two,
-                try fmtMs(arena, rec.part_one),
-                try fmtMs(arena, rec.part_two),
-            });
-        }
-        try w.flush();
+    if (stats) {
+        const mean = total / @as(f64, @floatFromInt(runs));
+        try stdout.print("{d} {d} {d} {d}\n", .{ runs, mean, min, @sqrt(@max(0, squares / @as(f64, @floatFromInt(runs)) - mean * mean)) });
     }
+    try stdout.flush();
 }
 
-fn fmtMs(arena: Allocator, ms: ?f64) ![]const u8 {
-    return if (ms) |v| std.fmt.allocPrint(arena, "{d:.3}", .{v}) else "-";
+fn usage() noreturn {
+    std.debug.print("Usage: advent-of-code <day> <part 1|2> <input-file> [<min-runs> [<budget-ms> [<deadline-ms>]]]\n", .{});
+    std.process.exit(1);
 }

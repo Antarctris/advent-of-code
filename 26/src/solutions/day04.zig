@@ -4,11 +4,9 @@ const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Result = @import("solution").Result;
+const Result = util.Result;
 
-// interface
-pub const title = "Day 4: Perilous Pier";
-
+// part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
     var total_instructions: u64 = 0;
@@ -20,12 +18,15 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return Result.number(total_instructions);
 }
 
+// part 2
 pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     const code = try std.mem.replaceOwned(u8, allocator, input, "\n", "");
     defer allocator.free(code);
     const total_instructions = getLeastInstructions(code);
     return Result.number(total_instructions);
 }
+
+// shared
 
 pub fn getLeastInstructions(code: []const u8) u64 {
     pattern: for (1..code.len + 1) |len| {
@@ -47,6 +48,8 @@ pub fn getLeastInstructions(code: []const u8) u64 {
     }
     return code.len;
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

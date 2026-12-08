@@ -1,53 +1,141 @@
 {
-    "lang": "Zig",
+    "lang": "Zig 0.17.1",
     "results": [
         {
             "id": 1,
             "title": "Day 1: Dusty Shed",
-            "part_one": 0.030445,
-            "part_two": 0.032662
+            "part_one": {
+                "mean_ms": 0.028772407066405672,
+                "min_ms": 0.025695,
+                "stddev_ms": 0.003792961039119502,
+                "runs": 34756
+            },
+            "part_two": {
+                "mean_ms": 0.027975115981759106,
+                "min_ms": 0.027051,
+                "stddev_ms": 0.0038367113531009287,
+                "runs": 35747
+            },
+            "measured": "2026-12-08"
         },
         {
             "id": 2,
             "title": "Day 2: Fulminating Farmland",
-            "part_one": 0.017278,
-            "part_two": 0.010626
+            "part_one": {
+                "mean_ms": 0.005185466774179872,
+                "min_ms": 0.004356,
+                "stddev_ms": 0.0008055362809322208,
+                "runs": 192847
+            },
+            "part_two": {
+                "mean_ms": 0.006911897158537639,
+                "min_ms": 0.006481,
+                "stddev_ms": 0.0006622776705465808,
+                "runs": 144679
+            },
+            "measured": "2026-12-08"
         },
         {
             "id": 3,
             "title": "Day 3: Foggy Forest",
-            "part_one": 0.31705,
-            "part_two": 172.265539
+            "part_one": {
+                "mean_ms": 0.3198211800447712,
+                "min_ms": 0.31587,
+                "stddev_ms": 0.010784508329192947,
+                "runs": 3127
+            },
+            "part_two": {
+                "mean_ms": 158.05381509999998,
+                "min_ms": 156.143748,
+                "stddev_ms": 1.8455962504672183,
+                "runs": 10
+            },
+            "measured": "2026-12-08"
         },
         {
             "id": 4,
             "title": "Day 4: Perilous Pier",
-            "part_one": 0.19928,
-            "part_two": 0.237655
+            "part_one": {
+                "mean_ms": 0.1924870848729793,
+                "min_ms": 0.188184,
+                "stddev_ms": 0.0075167497159826435,
+                "runs": 5196
+            },
+            "part_two": {
+                "mean_ms": 0.23801081151832443,
+                "min_ms": 0.234084,
+                "stddev_ms": 0.006715504153496066,
+                "runs": 4202
+            },
+            "measured": "2026-12-08"
         },
         {
             "id": 5,
             "title": "Day 5: Rhythmix Factory",
-            "part_one": 0.029467,
-            "part_two": 0.002066
+            "part_one": {
+                "mean_ms": 0.027939881062807256,
+                "min_ms": 0.024835,
+                "stddev_ms": 0.0030624421879938946,
+                "runs": 35792
+            },
+            "part_two": {
+                "mean_ms": 1.738161413194445,
+                "min_ms": 1.638386,
+                "stddev_ms": 0.19799993606504765,
+                "runs": 576
+            },
+            "measured": "2026-12-08"
         },
         {
             "id": 6,
             "title": "Day 6: Obscured Airfield",
-            "part_one": 2.303398,
-            "part_two": 3.46989
+            "part_one": {
+                "mean_ms": 1.7662798324514986,
+                "min_ms": 1.698878,
+                "stddev_ms": 0.14631280554170908,
+                "runs": 567
+            },
+            "part_two": {
+                "mean_ms": 2.7740312603878103,
+                "min_ms": 2.608477,
+                "stddev_ms": 0.22938008498320653,
+                "runs": 361
+            },
+            "measured": "2026-12-08"
         },
         {
             "id": 7,
             "title": "Day 7: Lava Flows",
-            "part_one": 2.86155,
-            "part_two": 2.247501
+            "part_one": {
+                "mean_ms": 2.817993149295777,
+                "min_ms": 2.61056,
+                "stddev_ms": 0.21643742673889557,
+                "runs": 355
+            },
+            "part_two": {
+                "mean_ms": 2.878915385057471,
+                "min_ms": 2.594194,
+                "stddev_ms": 0.10038015260214316,
+                "runs": 348
+            },
+            "measured": "2026-12-08"
         },
         {
             "id": 8,
-            "title": "Day XX: Title",
-            "part_one": 0.003741,
-            "part_two": 0.005239
+            "title": "Day 8: Word Pass",
+            "part_one": {
+                "mean_ms": 0.0012476892893402284,
+                "min_ms": 0.001126,
+                "stddev_ms": 0.00038260528062028753,
+                "runs": 801482
+            },
+            "part_two": {
+                "mean_ms": 0.002513757932785238,
+                "min_ms": 0.002441,
+                "stddev_ms": 0.00045565585142671945,
+                "runs": 397811
+            },
+            "measured": "2026-12-08"
         }
     ]
 }

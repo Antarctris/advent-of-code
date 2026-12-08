@@ -6,36 +6,14 @@ const Allocator = std.mem.Allocator;
 const util = @import("util");
 const graph = util.graph;
 const Vec2 = util.grid.Vec2;
-const Result = @import("solution").Result;
+const vec2 = util.grid.vec2;
+const Result = util.Result;
 
-// interface
-pub const title = "Day 6: Obscured Airfield";
-
-const Node = struct {
-    len: usize,
-    n: [4]u64,
-
-    fn add(self: *Node, num: u64) bool {
-        if (self.contains(num)) return true;
-        if (self.len < 4) {
-            self.n[self.len] = num;
-            self.len += 1;
-            return true;
-        }
-        return false;
-    }
-
-    fn contains(self: Node, num: u64) bool {
-        return (self.len > 0 and self.n[0] == num) or (self.len > 1 and self.n[1] == num) or (self.len > 2 and self.n[2] == num) or (self.len > 3 and self.n[3] == num);
-    }
-};
-
-const empty: Node = .{ .len = 0, .n = undefined };
-
+// part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     var lights = try parseLights(allocator, input);
     defer lights.deinit();
-    var light_graph = graph.Graph(u64, std.AutoHashMap(u64, Node), adjacency).init(allocator, lights);
+    var light_graph = graph.Implicit(u64, std.AutoHashMap(u64, Node), adjacency).init(allocator, lights);
     defer light_graph.deinit();
 
     const corners = findCorners(lights);
@@ -68,11 +46,12 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return .number(m);
 }
 
+// part 2
 pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     const known: [3]Vec2 = .{
-        Vec2.from(47, 30),
-        Vec2.from(29, 59),
-        Vec2.from(56, 35),
+        .{ 47, 30 },
+        .{ 29, 59 },
+        .{ 56, 35 },
     };
     return part_two_n(allocator, input, known, 2026);
 }
@@ -80,7 +59,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
 pub fn part_two_n(allocator: Allocator, input: []const u8, known: [3]Vec2, n: u64) !Result {
     var lights = try parseLights(allocator, input);
     defer lights.deinit();
-    var light_graph = graph.Graph(u64, std.AutoHashMap(u64, Node), adjacency).init(allocator, lights);
+    var light_graph = graph.Implicit(u64, std.AutoHashMap(u64, Node), adjacency).init(allocator, lights);
     defer light_graph.deinit();
 
     const width = std.math.sqrt(lights.count()) - 1; // width in edges, not length
@@ -96,13 +75,13 @@ pub fn part_two_n(allocator: Allocator, input: []const u8, known: [3]Vec2, n: u6
     var coordinates: [4]Vec2 = undefined;
     for (@as([4]u64, .{ 1, 2, 3, n }), 0..) |id, i| {
         if (id == o) {
-            coordinates[i] = Vec2.from(0, 0);
+            coordinates[i] = .{ 0, 0 };
             continue;
         }
         const dO = try light_graph.dijkstra(allocator, 4, .cost, &.{o}, .{ .ends = &.{id} });
         const dV = try light_graph.dijkstra(allocator, 4, .cost, &.{v}, .{ .ends = &.{id} });
         const dE = (dO.cost + dV.cost - width) / 2;
-        coordinates[i] = Vec2.from(dO.cost - dE, dE);
+        coordinates[i] = vec2.from(.{ dO.cost - dE, dE });
     }
 
     // For initial and mirrored coordinates with all 4 rotations: 8 variants total
@@ -110,19 +89,19 @@ pub fn part_two_n(allocator: Allocator, input: []const u8, known: [3]Vec2, n: u6
         var c: [4]Vec2 = undefined;
         std.mem.copyForwards(Vec2, &c, &coordinates);
         if (m == 1) { // mirror
-            for (0..4) |i| {
-                c[i] = Vec2.from(c[i].y, c[i].x);
+            for (&c) |*p| {
+                const q = p.*; // copy first, `p.* = .{ p[1], p[0] }` would alias
+                p.* = .{ q[1], q[0] };
             }
         }
         for (0..4) |_| { // rotate
             for (0..4) |i| {
-                c[i] = c[i].perpendicular();
+                c[i] = vec2.perpendicular(c[i]);
             }
-            const toOrigin = c[0].inverse();
-            const offset = known[0].translate(toOrigin);
-            if (c[1].translate(offset).equals(known[1]) and c[2].translate(offset).equals(known[2])) {
-                const result = c[3].translate(offset);
-                const msg = try std.fmt.allocPrint(allocator, "{d},{d}", .{ result.x, result.y });
+            const offset = known[0] - c[0];
+            if (vec2.eql(c[1] + offset, known[1]) and vec2.eql(c[2] + offset, known[2])) {
+                const result = c[3] + offset;
+                const msg = try std.fmt.allocPrint(allocator, "{d},{d}", .{ result[0], result[1] });
                 defer allocator.free(msg);
                 return .string(allocator, msg);
             }
@@ -131,6 +110,29 @@ pub fn part_two_n(allocator: Allocator, input: []const u8, known: [3]Vec2, n: u6
 
     return .Empty;
 }
+
+// shared
+
+const Node = struct {
+    len: usize,
+    n: [4]u64,
+
+    fn add(self: *Node, num: u64) bool {
+        if (self.contains(num)) return true;
+        if (self.len < 4) {
+            self.n[self.len] = num;
+            self.len += 1;
+            return true;
+        }
+        return false;
+    }
+
+    fn contains(self: Node, num: u64) bool {
+        return (self.len > 0 and self.n[0] == num) or (self.len > 1 and self.n[1] == num) or (self.len > 2 and self.n[2] == num) or (self.len > 3 and self.n[3] == num);
+    }
+};
+
+const empty: Node = .{ .len = 0, .n = undefined };
 
 fn parseLights(allocator: Allocator, input: []const u8) !std.AutoHashMap(u64, Node) {
     var line_iterator = std.mem.tokenizeScalar(u8, input, '\n');
@@ -174,6 +176,8 @@ fn adjacency(context: std.AutoHashMap(u64, Node), adjacency_buf: []struct { u64,
     return adjacency_buf[0..node.len];
 }
 
+// tests ----------------------------------------------------------------------------------
+
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);
     defer result.deinit();
@@ -186,9 +190,9 @@ test "part_1.sample_1" {
 
 test "part_2.sample_1" {
     const known: [3]Vec2 = .{
-        Vec2.from(11, 20),
-        Vec2.from(10, 22),
-        Vec2.from(12, 20),
+        .{ 11, 20 },
+        .{ 10, 22 },
+        .{ 12, 20 },
     };
     var result = try part_two_n(std.testing.allocator, sample_1, known, 7);
     defer result.deinit();

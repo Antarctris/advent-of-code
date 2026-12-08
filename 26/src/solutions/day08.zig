@@ -4,11 +4,9 @@ const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Result = @import("solution").Result;
+const Result = util.Result;
 
-// interface
-pub const title = "Day XX: Title";
-
+// part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     const seed, const start, const length = try parseInput(input);
 
@@ -22,6 +20,29 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return .string(allocator, pw);
 }
 
+// brute force version of part 1
+pub fn part_one_bf(allocator: Allocator, input: []const u8) !Result {
+    const seed, const start, const length = try parseInput(input);
+
+    var current = try allocator.alloc(u8, seed.len);
+    defer allocator.free(current);
+    std.mem.copyForwards(u8, current, seed);
+
+    var step: u64 = 1;
+    while (current.len < start + length) : (step += 1) {
+        var next = try allocator.alloc(u8, current.len + step);
+        @memmove(next[0..current.len], current);
+        @memmove(next[current.len..], current[step - 1 .. 2 * step - 1]);
+        std.mem.reverse(u8, next[current.len..]);
+        allocator.free(current);
+        current = next;
+    }
+
+    std.debug.print("\n{s}\n", .{current});
+    return .string(allocator, current[start - 1 .. start + length - 1]);
+}
+
+// part 2
 pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     const seed, const start, const length = try parseInput(input);
     const start_offset = 100000000000000;
@@ -35,6 +56,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
 
     return .string(allocator, pw);
 }
+
+// shared
 
 fn parseInput(input: []const u8) !struct { []const u8, u64, u64 } {
     var input_iterator = std.mem.tokenizeAny(u8, input, " \n");
@@ -77,6 +100,8 @@ fn indexOfCharAt(init_len: u64, pos: usize) usize {
     const origin = steps - 1 + step_src_pos;
     return indexOfCharAt(init_len, origin);
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);
@@ -121,24 +146,3 @@ const sample_2: []const u8 =
     \\Password length: 4
     \\
 ;
-
-pub fn part_one_bf(allocator: Allocator, input: []const u8) !Result {
-    const seed, const start, const length = try parseInput(input);
-
-    var current = try allocator.alloc(u8, seed.len);
-    defer allocator.free(current);
-    std.mem.copyForwards(u8, current, seed);
-
-    var step: u64 = 1;
-    while (current.len < start + length) : (step += 1) {
-        var next = try allocator.alloc(u8, current.len + step);
-        @memmove(next[0..current.len], current);
-        @memmove(next[current.len..], current[step - 1 .. 2 * step - 1]);
-        std.mem.reverse(u8, next[current.len..]);
-        allocator.free(current);
-        current = next;
-    }
-
-    std.debug.print("\n{s}\n", .{current});
-    return .string(allocator, current[start - 1 .. start + length - 1]);
-}

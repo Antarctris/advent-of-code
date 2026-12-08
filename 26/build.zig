@@ -23,13 +23,6 @@ pub fn build(b: *std.Build) !void {
     util_test_run.has_side_effects = true;
     b.step("test-utils", "Run unit tests of util/").dependOn(&util_test_run.step);
 
-    // Shared solution types (Result), importable as @import("solution").
-    const solution = b.addModule("solution", .{
-        .root_source_file = b.path(solutions_dir ++ "/solution.zig"),
-        .target = target,
-        .optimize = optimize,
-    });
-
     // Discover src/solutions/dayNN.zig.
     // dependsOn is needed to work around the cache and get file updates
     b.dependOnDirectoryContents(b.path(solutions_dir));
@@ -49,7 +42,6 @@ pub fn build(b: *std.Build) !void {
             .optimize = optimize,
             .imports = &.{
                 .{ .name = "util", .module = util },
-                .{ .name = "solution", .module = solution },
             },
         });
         try day_imports.append(b.allocator, .{ .name = name, .module = day_module });
@@ -74,7 +66,6 @@ pub fn build(b: *std.Build) !void {
             .optimize = optimize,
             .imports = &.{
                 .{ .name = "solutions", .module = solutions },
-                .{ .name = "solution", .module = solution },
             },
         }),
     });

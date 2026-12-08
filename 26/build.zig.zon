@@ -79,7 +79,7 @@
         "build.zig",
         "build.zig.zon",
         "src",
-        "lib",
+        "util",
         "test_runner.zig",
         // For example...
         //"LICENSE",

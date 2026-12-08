@@ -1,4 +1,4 @@
-//! Types shared between all day solutions. Import via @import("solution").
+//! Result type returned by the part_one/part_two functions of every day. Import via @import("util").Result.
 
 const std = @import("std");
 

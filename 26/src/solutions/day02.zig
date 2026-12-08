@@ -4,13 +4,9 @@ const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Result = @import("solution").Result;
+const Result = util.Result;
 
-const waypoints = "roygbvroygbv";
-
-// interface
-pub const title = "Day 2: Fulminating Farmland";
-
+// part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
     var distance: u64 = 0;
@@ -30,18 +26,9 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return Result.number(distance);
 }
 
-pub fn color_index(char: u8) ?usize {
-    return switch (char) {
-        'r' => 0,
-        'o' => 1,
-        'y' => 2,
-        'g' => 3,
-        'b' => 4,
-        'v' => 5,
-        else => null,
-    };
-}
+const waypoints = "roygbvroygbv";
 
+// part 2
 pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
     var counts: [6]u64 = .{ 0, 0, 0, 0, 0, 0 };
@@ -70,6 +57,22 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
 
     return Result.number(distance);
 }
+
+pub fn color_index(char: u8) ?usize {
+    return switch (char) {
+        'r' => 0,
+        'o' => 1,
+        'y' => 2,
+        'g' => 3,
+        'b' => 4,
+        'v' => 5,
+        else => null,
+    };
+}
+
+// shared
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);
