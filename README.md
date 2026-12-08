@@ -12,6 +12,7 @@ some time.
 
 These are the years, where I have solved puzzles and the language used:
 
-* [2023](23) -> Zig 0.13.0 (tested stuff out in preparation for 24, not complete yet)
-* [2024](24) -> Zig 0.14.1 (originally 0.13.0, upgraded afterwards out of curiosity)
+* [2023](23) -> Zig 0.17.1 (originally 0.13.0, ported to test setup improvements)
+* [2024](24) -> Zig 0.14.1 (originally 0.13.0, upgraded afterwards as practice for migration)
 * [2025](25) -> Zig 0.15.2
+* [2026](26) -> Zig 0.17.1
