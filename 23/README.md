@@ -17,5 +17,6 @@
 | [Day 15: Lens Library](src/solutions/day15.zig)               |  ⭐⭐ |            90.84 |            88.66 |           192.42 |           189.46 |
 | [Day 16: The Floor Will Be Lava](src/solutions/day16.zig)     |  ⭐⭐ |           734.74 |           710.78 |        85,155.63 |        83,193.77 |
 | [Day 17: Clumsy Crucible](src/solutions/day17.zig)            |  ⭐⭐ |        52,304.63 |        51,560.33 |       154,438.32 |       152,136.12 |
+| [Day 18: Lavaduct Lagoon](src/solutions/day18.zig)            |  ⭐⭐ |            17.97 |            16.21 |            34.65 |            31.91 |
 
 Times in µs of the solve only, as mean and minimum over all runs, measured inside the binary on the already loaded input (no process startup or input reading). Language: Zig 0.17.1.
