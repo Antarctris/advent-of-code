@@ -73,6 +73,10 @@ fn isDigitFromWord(line: []const u8) ?u32 {
     return null;
 }
 
+// shared
+
+// tests ----------------------------------------------------------------------------------
+
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);
     defer result.deinit();

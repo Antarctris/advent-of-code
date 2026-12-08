@@ -50,6 +50,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(sum);
 }
 
+// shared
+
 pub fn indexOfRowMirror(map: grid.Bytes, tolerance: usize) ?usize {
     var optional_mirror: ?usize = null;
     var deviations: usize = 0;
@@ -79,6 +81,8 @@ pub fn indexOfRowMirror(map: grid.Bytes, tolerance: usize) ?usize {
     }
     return if (deviations == tolerance) optional_mirror else null;
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

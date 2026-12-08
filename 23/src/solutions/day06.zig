@@ -65,6 +65,10 @@ fn trimInlineScalar(T: type, allocator: Allocator, input: []const T, scalar: T) 
     return accumulator.toOwnedSlice(allocator);
 }
 
+// shared
+
+// tests ----------------------------------------------------------------------------------
+
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);
     defer result.deinit();

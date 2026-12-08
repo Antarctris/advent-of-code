@@ -5,9 +5,9 @@ const vec = @import("vec.zig");
 const Allocator = std.mem.Allocator;
 
 /// Position or direction on a grid, x grows east, y grows south.
-/// Use builtin arithmetic (+, -, @min, @max, ...) and `v2` for the rest.
+/// Use builtin arithmetic (+, -, @min, @max, ...) and `vec2` for the rest.
 pub const Vec2 = @Vector(2, i64);
-pub const v2 = vec.Ops(Vec2);
+pub const vec2 = vec.Extensions(Vec2);
 
 pub const N: Vec2 = .{ 0, -1 };
 pub const E: Vec2 = .{ 1, 0 };
@@ -110,7 +110,7 @@ pub const Bytes = struct {
 
     /// Corner of the grid in direction d, e.g. `corner(SE)` is (width, height).
     pub fn corner(self: Bytes, d: Vec2) Vec2 {
-        return @max(d, v2.zero) * v2.from(.{ self.width, self.height });
+        return @max(d, vec2.zero) * vec2.from(.{ self.width, self.height });
     }
 
     pub fn scalars(self: Bytes, allocator: Allocator) ![]u8 {
@@ -128,7 +128,7 @@ pub const Bytes = struct {
         var y: u64 = 0;
         while (y < self.height) : (y += 1) {
             if (std.mem.indexOf(u8, self.bytes[y * self.width .. (y + 1) * self.width], needle)) |x| {
-                return v2.from(.{ x, y });
+                return vec2.from(.{ x, y });
             }
         }
         return null;
@@ -148,7 +148,7 @@ pub const Bytes = struct {
                 while (x <= self.width - needle.len) : (x += 1) {
                     const index = self.byteIndexOf(x, y);
                     if (std.mem.eql(u8, self.bytes[index .. index + needle.len], needle)) {
-                        try points.append(allocator, v2.from(.{ x, y }));
+                        try points.append(allocator, vec2.from(.{ x, y }));
                     }
                 }
             }
@@ -256,7 +256,7 @@ test Bytes {
     try std.testing.expectEqual(3, grid.height);
     try std.testing.expectEqual(Vec2{ 1, 1 }, grid.locationOfScalar('S').?);
     try std.testing.expectEqual(4, grid.countScalar('#'));
-    try std.testing.expectEqual('#', grid.get(v2.zero).?);
+    try std.testing.expectEqual('#', grid.get(vec2.zero).?);
     try std.testing.expectEqual(null, grid.get(W));
     try std.testing.expectEqual(Vec2{ 3, 3 }, grid.corner(SE));
     try std.testing.expectEqual(Vec2{ 3, 0 }, grid.corner(E));
@@ -279,11 +279,11 @@ test Bytes {
 }
 
 test Vec2 {
-    const a: Vec2 = v2.zero;
+    const a: Vec2 = vec2.zero;
     const b: Vec2 = .{ 3, -4 };
-    try std.testing.expectEqual(7, v2.manhattanDistance(a, b));
-    try std.testing.expectEqual(4, v2.chebyshevDistance(a, b));
-    try std.testing.expectEqual(5.0, v2.euclideanDistance(a, b));
-    try std.testing.expectEqual(E, -v2.perpendicular(N));
+    try std.testing.expectEqual(7, vec2.manhattanDistance(a, b));
+    try std.testing.expectEqual(4, vec2.chebyshevDistance(a, b));
+    try std.testing.expectEqual(5.0, vec2.euclideanDistance(a, b));
+    try std.testing.expectEqual(E, -vec2.perpendicular(N));
     try std.testing.expectEqual(Vec2{ 1, -1 }, NE);
 }

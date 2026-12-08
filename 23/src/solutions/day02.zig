@@ -52,6 +52,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(total_minimum_power);
 }
 
+// shared
+
 const CubeSet = struct {
     red: u32,
     green: u32,
@@ -94,6 +96,8 @@ const CubeSet = struct {
         return self.red * self.green * self.blue;
     }
 };
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

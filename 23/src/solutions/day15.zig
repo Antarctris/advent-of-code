@@ -54,6 +54,8 @@ fn hashBig(string: []const u8) u64 {
     return std.hash.Wyhash.hash(0, string);
 }
 
+// shared
+
 fn hash256(string: []const u8) u8 {
     var accumulator: u64 = 0;
     for (string) |c| {
@@ -61,6 +63,8 @@ fn hash256(string: []const u8) u8 {
     }
     return @intCast(accumulator);
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

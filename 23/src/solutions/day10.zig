@@ -29,10 +29,10 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
         }
 
         direction = switch (map.get(current).?) {
-            '7' => if (grid.v2.eql(direction, grid.N)) grid.W else grid.S,
-            'J' => if (grid.v2.eql(direction, grid.S)) grid.W else grid.N,
-            'L' => if (grid.v2.eql(direction, grid.S)) grid.E else grid.N,
-            'F' => if (grid.v2.eql(direction, grid.N)) grid.E else grid.S,
+            '7' => if (grid.vec2.eql(direction, grid.N)) grid.W else grid.S,
+            'J' => if (grid.vec2.eql(direction, grid.S)) grid.W else grid.N,
+            'L' => if (grid.vec2.eql(direction, grid.S)) grid.E else grid.N,
+            'F' => if (grid.vec2.eql(direction, grid.N)) grid.E else grid.S,
             else => {
                 break :loop;
             },
@@ -65,17 +65,17 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
         }
 
         direction = switch (map.get(current).?) {
-            '7' => if (grid.v2.eql(direction, grid.N)) grid.W else grid.S,
-            'J' => if (grid.v2.eql(direction, grid.S)) grid.W else grid.N,
-            'L' => if (grid.v2.eql(direction, grid.S)) grid.E else grid.N,
-            'F' => if (grid.v2.eql(direction, grid.N)) grid.E else grid.S,
+            '7' => if (grid.vec2.eql(direction, grid.N)) grid.W else grid.S,
+            'J' => if (grid.vec2.eql(direction, grid.S)) grid.W else grid.N,
+            'L' => if (grid.vec2.eql(direction, grid.S)) grid.E else grid.N,
+            'F' => if (grid.vec2.eql(direction, grid.N)) grid.E else grid.S,
             else => {
-                area += grid.v2.determinant(corner, current);
+                area += grid.vec2.determinant(corner, current);
                 break :loop;
             },
         };
 
-        area += grid.v2.determinant(corner, current);
+        area += grid.vec2.determinant(corner, current);
         corner = current;
         current += direction;
         steps += 1;
@@ -84,6 +84,10 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     const enclosed = @abs(area) - steps / 2 + 1; // https://en.wikipedia.org/wiki/Pick%27s_theorem
     return .number(enclosed);
 }
+
+// shared
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

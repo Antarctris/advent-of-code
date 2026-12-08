@@ -17,6 +17,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return try measureUniverse(allocator, input, 1000000);
 }
 
+// shared
+
 pub fn measureUniverse(allocator: Allocator, input: []const u8, age_factor: u64) !Result {
     var universe = try grid.Bytes.parse(allocator, input);
     defer universe.deinit();
@@ -34,11 +36,11 @@ pub fn measureUniverse(allocator: Allocator, input: []const u8, age_factor: u64)
     for (0..universe.height) |y| {
         var empty: bool = true;
         for (0..universe.width) |x| {
-            const p = grid.v2.from(.{ x, y });
+            const p = grid.vec2.from(.{ x, y });
             if (universe.get(p).? == '#') {
                 _ = empty_cols.fetchOrderedRemove(@intCast(x));
                 empty = false;
-                try galaxies.append(allocator, p + grid.v2.from(.{ 0, empty_rows * (age_factor - 1) }));
+                try galaxies.append(allocator, p + grid.vec2.from(.{ 0, empty_rows * (age_factor - 1) }));
             }
         }
         if (empty) {
@@ -49,7 +51,7 @@ pub fn measureUniverse(allocator: Allocator, input: []const u8, age_factor: u64)
     while (empty_cols.pop()) |col| {
         for (0..galaxies.items.len) |gi| {
             if (galaxies.items[gi][0] > col.key and galaxies.items[gi][0] < last) {
-                galaxies.items[gi] += grid.v2.from(.{ (empty_cols.keys().len + 1) * (age_factor - 1), 0 });
+                galaxies.items[gi] += grid.vec2.from(.{ (empty_cols.keys().len + 1) * (age_factor - 1), 0 });
             }
         }
         last = @intCast(col.key);
@@ -57,11 +59,13 @@ pub fn measureUniverse(allocator: Allocator, input: []const u8, age_factor: u64)
     var universe_distance: u64 = 0;
     for (0..galaxies.items.len) |gi| {
         for (gi + 1..galaxies.items.len) |di| {
-            universe_distance += grid.v2.manhattanDistance(galaxies.items[gi], galaxies.items[di]);
+            universe_distance += grid.vec2.manhattanDistance(galaxies.items[gi], galaxies.items[di]);
         }
     }
     return .number(universe_distance);
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_2" {
     var result = try measureUniverse(std.testing.allocator, example_input, 2);

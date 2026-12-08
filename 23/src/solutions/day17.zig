@@ -29,6 +29,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(leastHeatLoss);
 }
 
+// shared
+
 pub fn digitToValue(c: u8) u8 {
     return c - '0';
 }
@@ -96,6 +98,8 @@ fn orderNodes(context: void, a: Node, b: Node) std.math.Order {
     _ = context;
     return std.math.order(a.weight, b.weight);
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

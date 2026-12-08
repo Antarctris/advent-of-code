@@ -39,12 +39,20 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(weight);
 }
 
+fn tiltCircle(map: grid.Bytes) void {
+    for (0..4) |i| {
+        tilt(map, grid.CardinalDirections[@mod(4 - i, 4)]);
+    }
+}
+
+// shared
+
 fn tilt(map: grid.Bytes, direction: grid.Vec2) void {
     // Calculate major direction and start position from tilt
-    const v2 = grid.v2;
-    const major = v2.abs(v2.perpendicular(direction));
-    const extent = v2.dot(v2.abs(direction), v2.from(.{ map.width, map.height }));
-    var current_major: grid.Vec2 = @max(v2.scale(direction, extent - 1), v2.zero);
+    const vec2 = grid.vec2;
+    const major = vec2.abs(vec2.perpendicular(direction));
+    const extent = vec2.dot(vec2.abs(direction), vec2.from(.{ map.width, map.height }));
+    var current_major: grid.Vec2 = @max(vec2.scale(direction, extent - 1), vec2.zero);
 
     while (map.isInBounds(current_major)) : (current_major += major) {
         var last_swap = current_major;
@@ -61,12 +69,6 @@ fn tilt(map: grid.Bytes, direction: grid.Vec2) void {
     }
 }
 
-fn tiltCircle(map: grid.Bytes) void {
-    for (0..4) |i| {
-        tilt(map, grid.CardinalDirections[@mod(4 - i, 4)]);
-    }
-}
-
 fn getNorthWeight(map: grid.Bytes) u64 {
     var count: u64 = 0;
     for (0..map.height) |ri| {
@@ -74,6 +76,8 @@ fn getNorthWeight(map: grid.Bytes) u64 {
     }
     return count;
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

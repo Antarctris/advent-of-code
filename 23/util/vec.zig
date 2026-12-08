@@ -1,9 +1,9 @@
 //! Helpers for builtin @Vector types. Arithmetic (+, -, *, @min, @max, ...) works on vectors
-//! directly, `Ops(V)` adds what the builtins lack: `const v2 = vec.Ops(@Vector(2, i64));`
+//! directly, `Extensions(V)` adds what the builtins lack: `const vec2 = vec.Extensions(@Vector(2, i64));`
 
 const std = @import("std");
 
-pub fn Ops(VecT: type) type {
+pub fn Extensions(VecT: type) type {
     return switch (@typeInfo(VecT)) {
         .vector => |v_info| struct {
             pub const T = v_info.child;
@@ -140,9 +140,9 @@ pub fn Ops(VecT: type) type {
     };
 }
 
-test Ops {
+test Extensions {
     const Vec3 = @Vector(3, i64);
-    const V3E = Ops(Vec3);
+    const V3E = Extensions(Vec3);
     const v = try V3E.parseStringScalar("1,-2,3", ',');
     try std.testing.expectEqual(Vec3{ 1, -2, 3 }, v);
     try std.testing.expectEqual(Vec3{ 2, -4, 6 }, V3E.scale(v, 2));
@@ -158,7 +158,7 @@ test Ops {
     try std.testing.expectEqual(Vec3{ 1, 2, 3 }, V3E.abs(v));
     try std.testing.expectEqual(Vec3{ 4, 5, 6 }, V3E.from(.{ @as(usize, 4), @as(u8, 5), 6 }));
 
-    const V2E = Ops(@Vector(2, i64));
+    const V2E = Extensions(@Vector(2, i64));
     try std.testing.expectEqual(1, V2E.determinant(.{ 1, 0 }, .{ 0, 1 }));
     try std.testing.expectEqual(-2, V2E.determinant(.{ 3, 4 }, .{ 2, 2 }));
     try std.testing.expectEqual(@Vector(2, i64){ -1, 0 }, V2E.perpendicular(.{ 0, -1 }));

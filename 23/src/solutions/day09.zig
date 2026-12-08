@@ -28,6 +28,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(@intCast(sum));
 }
 
+// shared
+
 fn getNextinSequence(allocator: Allocator, line: []const u8, reverse: bool) !i64 {
     var stack: std.ArrayListUnmanaged([]i64) = .empty;
     defer stack.deinit(allocator);
@@ -70,6 +72,8 @@ fn parseSequence(allocator: Allocator, line: []const u8) ![]i64 {
 
     return sequence.toOwnedSlice(allocator);
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

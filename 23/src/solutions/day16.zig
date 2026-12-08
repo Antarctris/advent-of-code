@@ -57,6 +57,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(max_energy);
 }
 
+// shared
+
 fn cast_ray(map: grid.Bytes, energized: *std.AutoHashMap(grid.Vec2, [4]bool), start: grid.Vec2, initial_direction: u2) void {
     var position = start;
     var direction_index: u2 = initial_direction;
@@ -83,6 +85,8 @@ fn cast_ray(map: grid.Bytes, energized: *std.AutoHashMap(grid.Vec2, [4]bool), st
         }
     }
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

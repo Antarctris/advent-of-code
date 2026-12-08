@@ -71,6 +71,19 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(total_steps);
 }
 
+fn wholeListEndingScalar(list: []*const [3]u8, scalar: u8) bool {
+    for (list) |entry| {
+        if (entry[2] != scalar) return false;
+    }
+    return true;
+}
+
+fn lcm(a: u64, b: u64) u64 {
+    return @abs(a) * (@abs(b) / std.math.gcd(a, b));
+}
+
+// shared
+
 const Node = struct {
     left: *const [3]u8,
     right: *const [3]u8,
@@ -84,16 +97,7 @@ const Node = struct {
     }
 };
 
-fn wholeListEndingScalar(list: []*const [3]u8, scalar: u8) bool {
-    for (list) |entry| {
-        if (entry[2] != scalar) return false;
-    }
-    return true;
-}
-
-fn lcm(a: u64, b: u64) u64 {
-    return @abs(a) * (@abs(b) / std.math.gcd(a, b));
-}
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

@@ -94,6 +94,8 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(location);
 }
 
+// shared
+
 const AlmanachRange = struct {
     start: u64,
     len: u64,
@@ -213,6 +215,8 @@ fn parseAlmanachMaps(allocator: Allocator, line_iterator: *mem.SplitIterator(u8,
     }
     return maps;
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

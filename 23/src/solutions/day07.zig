@@ -42,6 +42,12 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .number(total);
 }
 
+fn cardValueJoker(card: u8) u32 {
+    return if (card == 'J') 1 else cardValue(card);
+}
+
+// shared
+
 fn cardValue(card: u8) u32 {
     return switch (card) {
         '2'...'9' => card - '0',
@@ -52,10 +58,6 @@ fn cardValue(card: u8) u32 {
         'A' => 14,
         else => unreachable,
     };
-}
-
-fn cardValueJoker(card: u8) u32 {
-    return if (card == 'J') 1 else cardValue(card);
 }
 
 const HandType = enum(u8) {
@@ -160,6 +162,8 @@ fn handLessThan(valueFn: *const fn (u8) u32, a: Hand, b: Hand) std.math.Order {
     }
     return std.math.order(@backingInt(a.type), @backingInt(b.type));
 }
+
+// tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);

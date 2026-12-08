@@ -20,6 +20,10 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     return .Empty;
 }
 
+// shared
+
+// tests ----------------------------------------------------------------------------------
+
 test "part_1.sample_1" {
     var result = try part_one(std.testing.allocator, sample_1);
     defer result.deinit();
