@@ -4,7 +4,7 @@
 # Usage:
 #   aoc [year] <day> [open]      scaffold + fetch (if needed), then open/attach the zellij session
 #   aoc [year] <day> new [title] scaffold solution file, fetch input and title (each only if missing)
-#   aoc [year] <day> bench       release build, answers, hyperfine timing, update record + README
+#   aoc [year] <day> bench       release build, answers + timing, update record + README
 #   aoc [year] <day> title [t]   set the title by hand, or re-fetch it from the puzzle page
 #   aoc [year] bench-all         bench every day that has a solution file
 #   aoc [year] readme            re-render README.md from solution_record.json
@@ -12,9 +12,12 @@
 #
 # The year is a two-digit directory name (or 20YY); without it, the year directory
 # containing $PWD is used. Each year provides an `aoc.sh` (see 23/aoc.sh for the contract).
-# Solution binaries are called as: <cmd...> <day> <part 0|1|2> <input-file>
-#   part 1/2: print only the answer, exit 0 (or exit 2 = not implemented)
-#   part 0:   read the input and exit (baseline for process start + input read)
+# Solution binaries are called as: <cmd...> <day> <part 1|2> <input-file> [<min-runs> [<budget-ms> [<deadline-ms>]]]
+#   print only the answer, exit 0 (or exit 2 = not implemented). With benchmark arguments the
+#   part is also timed in-process on the loaded input: run at least <min-runs> times (default 1)
+#   and <budget-ms> long (default 0), without starting a run that likely ends after <deadline-ms>
+#   (default none); the first run counts too. Without them: exactly one run.
+#   With any of them, a last line `<runs> <mean-ms> <min-ms> <stddev-ms>` follows the answer.
 
 set -euo pipefail
 export LC_ALL=C
@@ -23,9 +26,10 @@ AOC_ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 AOC_SELF="$AOC_ROOT/aoc"
 RECORD=solution_record.json
 REPORT=README.md
-# stored times are replaced only if > BENCH_MIN_GAIN faster or > BENCH_TOLERANCE slower (fractions)
+# stored times are replaced only if their min is > BENCH_MIN_GAIN faster or > BENCH_TOLERANCE slower (fractions)
 BENCH_MIN_GAIN=${AOC_BENCH_MIN_GAIN:-0.02}
 BENCH_TOLERANCE=${AOC_BENCH_TOLERANCE:-0.1}
+BENCH_MIN_RUNS=${AOC_BENCH_MIN_RUNS:-10} BENCH_BUDGET_MS=${AOC_BENCH_BUDGET_MS:-1000} BENCH_DEADLINE_MS=${AOC_BENCH_DEADLINE_MS:-10000}
 ORIG_ARGS=("$@")
 
 die() { printf '\033[31maoc: %s\033[0m\n' "$*" >&2; exit 1; }
@@ -98,7 +102,7 @@ ensure_env() {
     local reexeced=${AOC_ENV_LOADED:-}
     unset AOC_ENV_LOADED
     local t missing=()
-    for t in curl jq hyperfine watchexec ${AOC_REQUIRES[@]+"${AOC_REQUIRES[@]}"}; do
+    for t in curl jq watchexec ${AOC_REQUIRES[@]+"${AOC_REQUIRES[@]}"}; do
         command -v "$t" >/dev/null || missing+=("$t")
     done
     ((${#missing[@]})) || return 0
@@ -130,6 +134,8 @@ record() {
 
 # record_update [jq args...] FILTER - rewrites the record atomically
 UPSERT='def upsert($id; f): .results |= ((if any(.[]; .id == $id) then . else . + [{id: $id, title: null, part_one: null, part_two: null}] end) | map(if .id == $id then f else . end) | sort_by(.id));'
+# jq: milliseconds -> "12.34 µs" / "1.23 ms" / "4.56 s"
+DUR='def fix2: (. * 100 | round) as $n | "\($n / 100 | floor).\("00\($n % 100)" | .[-2:])"; def dur: if . >= 1000 then "\(. / 1000 | fix2) s" elif . >= 1 then "\(fix2) ms" else "\(. * 1000 | fix2) µs" end;'
 record_update() {
     local tmp
     tmp=$(mktemp "$RECORD.XXXXXX")
@@ -215,65 +221,27 @@ cmd_title() { # day [title]
     cmd_readme
 }
 
-# capture ARRAY_NAME day part: runs the solution once, sets ANSWER, RC and US (microseconds)
-capture() {
-    local -n _argv=$1
-    local t0 t1
-    t0=$(date +%s%N)
-    set +e
-    ANSWER=$("${_argv[@]}" "$2" "$3" "$(input_file "$2")")
-    RC=$?
-    set -e
-    t1=$(date +%s%N)
-    US=$(((t1 - t0) / 1000))
-}
-
-fmt_us() { printf '%d.%03d' $(($1 / 1000)) $(($1 % 1000)); } # microseconds -> "x.yyy" ms
-
-# hyperfine_json day part warmup runs-args... -> {mean_ms, min_ms, stddev_ms, runs}
-hyperfine_json() {
-    local d=$1 p=$2 json err cmdline
-    shift 2
-    json=$(mktemp) err=$(mktemp)
-    cmdline=$(printf '%q ' "${AOC_CMD_RELEASE[@]}" "$d" "$p" "$(input_file "$d")")
-    if ! hyperfine -N --style none "$@" --export-json "$json" -- "$cmdline" >/dev/null 2>"$err"; then
-        cat "$err" >&2
-        rm -f "$json" "$err"
-        return 1
-    fi
-    # hyperfine >= 2 reports statistics under .summary.time_wall_clock, older versions at the top level
-    jq -c '.results[0] | (.summary.time_wall_clock // (. + {count: (.times | length)}))
-        | {mean_ms: (.mean * 1000), min_ms: (.min * 1000), stddev_ms: ((.stddev // 0) * 1000), runs: .count}' "$json" || { rm -f "$json" "$err"; return 1; }
-    rm -f "$json" "$err"
-}
-
 # bench_part day part -> prints stats JSON (or null) on stdout, human output on stderr
 bench_part() {
-    local d=$1 p=$2 stats
-    capture AOC_CMD_RELEASE "$d" "$p"
-    case $RC in
+    local d=$1 p=$2 out rc stats
+    set +e
+    out=$("${AOC_CMD_RELEASE[@]}" "$d" "$p" "$(input_file "$d")" "$BENCH_MIN_RUNS" "$BENCH_BUDGET_MS" "$BENCH_DEADLINE_MS")
+    rc=$?
+    set -e
+    case $rc in
         0) ;;
         2) printf 'Part %d: \033[2mnot implemented\033[0m\n' "$p" >&2; echo null; return ;;
-        *) printf '\033[31mPart %d: exited with %d\033[0m\n' "$p" "$RC" >&2; return 1 ;;
+        *) printf '\033[31mPart %d: exited with %d\033[0m\n' "$p" "$rc" >&2; return 1 ;;
     esac
-    printf 'Part %d: \033[1m%s\033[0m\n' "$p" "$ANSWER" >&2
-    if ((d == 0)); then
-        echo null
-        return
-    elif ((US > 30000000)); then # > 30 s: the single run is the measurement
-        stats=$(jq -nc --argjson us "$US" '{mean_ms: ($us / 1000), min_ms: ($us / 1000), stddev_ms: null, runs: 1}')
-    elif ((US > 1000000)); then # > 1 s: a few runs
-        info "        ~$(fmt_us "$US") ms per run, measuring 3 runs..."
-        stats=$(hyperfine_json "$d" "$p" --warmup 0 --runs 3) || return 1
-    else
-        stats=$(hyperfine_json "$d" "$p" --warmup 3 --min-runs 10) || return 1
-    fi
-    jq -r '"        \(.mean_ms * 1000 | round / 1000) ms ± \((.stddev_ms // 0) * 1000 | round / 1000)  (min \(.min_ms * 1000 | round / 1000), \(.runs) runs)"' <<<"$stats" >&2
-    echo "$stats"
+    printf 'Part %d: \033[1m%s\033[0m\n' "$p" "${out%$'\n'*}" >&2 # the last line holds the stats
+    stats=$(jq -Rc 'split(" ") | if length != 4 then error else . end | map(tonumber) | {mean_ms: .[1], min_ms: .[2], stddev_ms: .[3], runs: .[0]}' <<<"${out##*$'\n'}") ||
+        { printf '\033[31mPart %d: no timing line after the answer\033[0m\n' "$p" >&2; return 1; }
+    jq -r "$DUR"'"        \(.mean_ms | dur) ± \(.stddev_ms | dur)  (min \(.min_ms | dur), \(.runs) runs)"' <<<"$stats" >&2
+    if ((d == 0)); then echo null; else echo "$stats"; fi
 }
 
 cmd_bench() { # day [--no-build]
-    local d=$1 p1 p2 base
+    local d=$1 p1 p2
     [[ -f $(input_file "$d") ]] || die "missing $(input_file "$d") (run: aoc $YEAR $d new)"
     if [[ ${2:-} != --no-build ]]; then
         printf '\033[1;32mRELEASE BUILD\033[0m\n' >&2
@@ -283,32 +251,27 @@ cmd_bench() { # day [--no-build]
     p1=$(bench_part "$d" 1) || return 1
     p2=$(bench_part "$d" 2) || return 1
     ((d != 0)) || return 0
-    base=$(hyperfine_json "$d" 0 --warmup 3 --min-runs 10) || return 1
-    base=$(jq '.mean_ms' <<<"$base")
-    info "        baseline (startup + input read): $(jq -r '. * 1000 | round / 1000' <<<"$base") ms"
     local old new
     old=$(record | jq -c --argjson d "$d" '.results[] | select(.id == $d)')
-    record_update --argjson d "$d" --argjson p1 "$p1" --argjson p2 "$p2" --argjson base "$base" \
+    record_update --argjson d "$d" --argjson p1 "$p1" --argjson p2 "$p2" \
         --arg lang "$AOC_LANG" --arg date "$(date +%F)" --argjson tol "$BENCH_TOLERANCE" \
         --argjson gain "$BENCH_MIN_GAIN" \
         "$UPSERT"'
-        # keep a stored time unless the new mean is faster by more than the minimum gain, or slower
+        # keep a stored time unless the new min is faster by more than the minimum gain, or slower
         # by more than the tolerance, so repeated benchmarks do not churn the record (and git)
         # with measurement noise
-        def mean: if type == "object" then .mean_ms else . end;
         def pick($old; $new):
-            if ($old | type) == ($new | type) and ($new | type) != "null"
-                and ($new | mean) >= ($old | mean) * (1 - $gain) and ($new | mean) <= ($old | mean) * (1 + $tol)
+            if ($old | type) == "object" and ($new | type) == "object"
+                and $new.min_ms >= $old.min_ms * (1 - $gain) and $new.min_ms <= $old.min_ms * (1 + $tol)
             then $old else $new end;
         .lang = $lang
         | upsert($d;
-            (. as $o | .part_one = pick($o.part_one; $p1) | .part_two = pick($o.part_two; $p2)
-                | .baseline_ms = pick($o.baseline_ms; $base)) as $n
-            | if [$n.part_one, $n.part_two, $n.baseline_ms] == [.part_one, .part_two, .baseline_ms] and .measured != null
-              then . else $n | .measured = $date end)'
+            (.part_one = pick(.part_one; $p1) | .part_two = pick(.part_two; $p2)) as $n
+            | if [$n.part_one, $n.part_two] == [.part_one, .part_two] and .measured != null
+              then . else $n | del(.baseline_ms) | .measured = $date end)'
     new=$(record | jq -c --argjson d "$d" '.results[] | select(.id == $d)')
     if [[ $old == "$new" ]]; then
-        info "        record unchanged (within -$(jq -n "$BENCH_MIN_GAIN * 100") % / +$(jq -n "$BENCH_TOLERANCE * 100") % of the stored times)"
+        info "        record unchanged (within -$(jq -n "$BENCH_MIN_GAIN * 100") % / +$(jq -n "$BENCH_TOLERANCE * 100") % of the stored min times)"
     else
         info "        record updated"
     fi
@@ -329,16 +292,15 @@ cmd_bench_all() {
 cmd_readme() {
     local links
     links=$(for ((d = 1; d <= AOC_DAYS; d++)); do solution_file "$d"; echo; done | jq -R . | jq -sc .)
-    record | jq -r --arg year "$FULL_YEAR" --argjson days "$AOC_DAYS" --argjson links "$links" '
+    record | jq -r --arg year "$FULL_YEAR" --argjson days "$AOC_DAYS" --argjson links "$links" "$DUR"'
         def spaces($n): if $n > 0 then " " * $n else "" end;
         def pad($w): . + spaces($w - length);
         def lpad($w): spaces($w - length) + .;
-        def fmt3: (. * 1000 | round) as $n | "\($n / 1000 | floor).\("000\($n % 1000)" | .[-3:])";
-        def cell: if . == null then "-" elif type == "number" then fmt3 else "\(.mean_ms | fmt3) (\(.min_ms | fmt3))" end;
+        def cell: if . == null then "-" elif type == "number" then dur else "\(.mean_ms | dur) (\(.min_ms | dur))" end;
 
         (.results | map(select(.id >= 1 and .id <= $days)) | sort_by(.id)) as $rs
         | ([$rs[] | .part_one, .part_two | objects] | length > 0) as $measured
-        | (if $measured then ["Part 1 (ms)", "Part 2 (ms)"] else ["Time (ms)", "Time (ms)"] end) as $labels
+        | (if $measured then ["Part 1", "Part 2"] else ["Time", "Time"] end) as $labels
         | ([10, ($labels[] | length), ($rs[] | .part_one, .part_two | cell | length)] | max) as $w
         | [ foreach $rs[] as $r ({stars: 0};
                 .one = ($r.part_one != null)
@@ -348,13 +310,12 @@ cmd_readme() {
                 | .stars += (if $r.part_two != null then 1 else 0 end);
                 "| \("[\($r.title // "Day \($r.id)")](\($links[$r.id - 1]))" | pad(61)) |  \(if .one then "⭐" else "  " end)\(if .two then "⭐" else "  " end) | \($r.part_one | cell | lpad($w)) | \($r.part_two | cell | lpad($w)) |"
             ) ] as $rows
-        | ([$rs[].baseline_ms | numbers] | sort) as $base
         | "| \($year | pad(61)) | Stars | \($labels[0] | pad($w)) | \($labels[1] | pad($w)) |",
           "|\("-" * 63)|:-----:|\("-" * ($w + 1)):|\("-" * ($w + 1)):|",
           $rows[],
           if $measured then
             "",
-            "Times in ms as _mean (min)_, measured with [hyperfine](https://github.com/sharkdp/hyperfine): every part runs as its own process, including process startup and reading the input\(if ($base | length) > 0 then " (baseline ≈ \($base[($base | length) / 2 | floor] | fmt3) ms)" else "" end). Language: \(.lang)."
+            "Times as _mean (min)_ of the solve only, measured inside the binary on the already loaded input (no process startup or input reading). Language: \(.lang)."
           else empty end
     ' >"$REPORT.tmp"
     mv "$REPORT.tmp" "$REPORT"

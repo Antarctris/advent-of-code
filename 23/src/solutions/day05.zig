@@ -202,9 +202,9 @@ fn parseAlmanachMaps(allocator: Allocator, line_iterator: *mem.SplitIterator(u8,
                 current = null;
                 init_index += 1;
             }
-        } else if (!util.isDigit(line[0]) and current == null) {
+        } else if (!std.ascii.isDigit(line[0]) and current == null) {
             current = AlmanachMap.init(allocator, line);
-        } else if (util.isDigit(line[0]) and current != null) {
+        } else if (std.ascii.isDigit(line[0]) and current != null) {
             try current.?.append(try AlmanachMapEntry.FromSlice(line));
         } else {
             std.debug.print("Couldn't parse line:\n{s}\n", .{line});

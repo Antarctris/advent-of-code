@@ -12,7 +12,6 @@
         packages = with pkgs; [
           curl
           jq
-          hyperfine
           watchexec
         ];
       };

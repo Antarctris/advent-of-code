@@ -4,14 +4,14 @@ const ArrayList = std.ArrayList;
 const AutoHashMap = std.AutoHashMapUnmanaged;
 const PriorityQueue = std.PriorityQueue;
 
-pub const ResultType = enum {
+pub const Query = enum {
     cost,
     route,
     routes,
     all_routes,
 };
 
-pub fn Graph(
+pub fn Implicit(
     comptime T: type,
     comptime Context: type,
     comptime adjacencyFn: fn (context: Context, adjacency_buf: []struct { T, u64 }, a: T) []struct { T, u64 },
@@ -41,7 +41,7 @@ pub fn Graph(
         /// - `routes`: all cheapest routes
         /// - `all_routes`: every loop-free route, regardless of cost. Only returned by `allRoutes`;
         ///   `a_star`/`dijkstra` reject it at compile time.
-        pub const Result = union(ResultType) {
+        pub const Result = union(Query) {
             cost: u64,
             route: ArrayList(T),
             routes: ArrayList(ArrayList(T)),
@@ -125,11 +125,11 @@ pub fn Graph(
             allocator: Allocator,
             adjacency_buffer_size: usize,
             comptime heuristicFn: ?fn (context: Context, a: T) u64,
-            comptime resultType: ResultType,
+            comptime query: Query,
             starts: []const T,
             end: End,
         ) !Result {
-            return self.search(allocator, adjacency_buffer_size, heuristicFn, resultType, starts, end);
+            return self.search(allocator, adjacency_buffer_size, heuristicFn, query, starts, end);
         }
 
         /// Classic Dijkstra algorithm (without heuristic)
@@ -137,11 +137,11 @@ pub fn Graph(
             self: Self,
             allocator: Allocator,
             adjacency_buffer_size: usize,
-            comptime resultType: ResultType,
+            comptime query: Query,
             starts: []const T,
             end: End,
         ) !Result {
-            return self.search(allocator, adjacency_buffer_size, null, resultType, starts, end);
+            return self.search(allocator, adjacency_buffer_size, null, query, starts, end);
         }
 
         fn search(
@@ -149,11 +149,11 @@ pub fn Graph(
             result_allocator: Allocator,
             adjacency_buffer_size: usize,
             comptime heuristicFn: ?fn (context: Context, a: T) u64,
-            comptime resultType: ResultType,
+            comptime query: Query,
             starts: []const T,
             end: End,
         ) !Result {
-            if (resultType == .all_routes) @compileError("a_star/dijkstra do not support .all_routes, use allRoutes instead");
+            if (query == .all_routes) @compileError("a_star/dijkstra do not support .all_routes, use allRoutes instead");
             const allocator = self.allocator;
 
             var visited: Visited = .empty;
@@ -183,7 +183,7 @@ pub fn Graph(
                 if (ends.count() > 0 and ends.keys()[0].cost < node.cost) break;
                 if (end.reached(self.context, node.t)) {
                     try ends.put(allocator, node, {});
-                    switch (resultType) {
+                    switch (query) {
                         .cost, .route => break,
                         .routes => continue,
                         .all_routes => unreachable,
@@ -211,7 +211,7 @@ pub fn Graph(
                 }
             }
 
-            switch (resultType) {
+            switch (query) {
                 .cost => return .{ .cost = if (ends.count() > 0) ends.keys()[0].cost else std.math.maxInt(u64) },
                 .route => {
                     var route: ArrayList(T) = .empty;
@@ -328,7 +328,7 @@ pub fn Graph(
 /// 3 4 5
 /// 6 7 8
 const TestGrid = struct {
-    const G = Graph(u8, void, adjacent);
+    const G = Implicit(u8, void, adjacent);
     const adjacency_buffer_size = 4;
 
     fn graph() G {
@@ -383,7 +383,7 @@ const TestGrid = struct {
 /// Directed weighted graph where the cheapest route is not the one with the fewest edges:
 /// 0 →(10) 1, 0 →(1) 2, 2 →(1) 1, 1 →(1) 3. Cheapest 0 → 3 is 0, 2, 1, 3 with cost 3.
 const TestWeighted = struct {
-    const G = Graph(u8, void, adjacent);
+    const G = Implicit(u8, void, adjacent);
     const adjacency_buffer_size = 2;
 
     fn graph() G {

@@ -15,7 +15,7 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
         var tens: u32 = 0;
         var unit: u32 = 0;
         for (line) |char| {
-            if (util.isDigit(char)) {
+            if (std.ascii.isDigit(char)) {
                 unit = char - '0'; // Convert to actual number
             }
             if (tens == 0 and unit > 0) {
@@ -36,7 +36,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
         var tens: u32 = 0;
         var unit: u32 = 0;
         for (line, 0..) |char, index| {
-            if (util.isDigit(char)) {
+            if (std.ascii.isDigit(char)) {
                 unit = char - '0'; // Convert to actual number
             } else if (isDigitFromWord(line[index..])) |d| {
                 unit = d;

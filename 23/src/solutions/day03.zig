@@ -81,10 +81,10 @@ const EngineSchematic = struct {
         var partList: std.ArrayList(Part) = .empty;
         var current: ?usize = null;
         for (self.schematic, 0..) |char, index| {
-            if (util.isDigit(char) and current == null) {
+            if (std.ascii.isDigit(char) and current == null) {
                 current = index;
             }
-            if (!util.isDigit(char) and current != null) {
+            if (!std.ascii.isDigit(char) and current != null) {
                 const number = Number{ .i = current.?, .len = index - current.? };
                 if (self.isPart(number)) |symbol| {
                     const value = try std.fmt.parseInt(u32, self.schematic[number.i .. number.i + number.len], 10);
@@ -124,7 +124,7 @@ const EngineSchematic = struct {
     }
 
     fn isSymbol(char: u8) bool {
-        return (!util.isDigit(char) and char != '.' and char != '\n');
+        return (!std.ascii.isDigit(char) and char != '.' and char != '\n');
     }
 };
 

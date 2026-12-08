@@ -5,135 +5,290 @@
             "id": 1,
             "title": "Day 1: Trebuchet?!",
             "part_one": {
-                "mean_ms": 0.7871392542229725,
-                "min_ms": 0.67186,
-                "stddev_ms": 0.04355034676986716,
-                "runs": 3552
+                "mean_ms": 0.05015831303606344,
+                "min_ms": 0.04887,
+                "stddev_ms": 0.003278841386422488,
+                "runs": 19937
             },
             "part_two": {
-                "mean_ms": 0.9910763090418362,
-                "min_ms": 0.855832,
-                "stddev_ms": 0.06749058662855935,
-                "runs": 2964
+                "mean_ms": 0.25901367081067084,
+                "min_ms": 0.256095,
+                "stddev_ms": 0.008101645407038834,
+                "runs": 3861
             },
-            "baseline_ms": 0.7094888931277761,
-            "measured": "2026-12-07"
+            "measured": "2026-12-08"
         },
         {
             "id": 2,
             "title": "Day 2: Cube Conundrum",
             "part_one": {
-                "mean_ms": 0.819105562124851,
-                "min_ms": 0.698541,
-                "stddev_ms": 0.06587571595738206,
-                "runs": 3332
+                "mean_ms": 0.08655918159785342,
+                "min_ms": 0.084805,
+                "stddev_ms": 0.005600762634700063,
+                "runs": 11553
             },
             "part_two": {
-                "mean_ms": 0.8285620716855098,
-                "min_ms": 0.697909,
-                "stddev_ms": 0.08226198653375894,
-                "runs": 3892
+                "mean_ms": 0.08662536919611921,
+                "min_ms": 0.085182,
+                "stddev_ms": 0.004499458468148843,
+                "runs": 11544
             },
-            "baseline_ms": 0.7034298753044318,
-            "measured": "2026-12-07"
+            "measured": "2026-12-08"
         },
         {
             "id": 3,
             "title": "Day 3: Gear Ratios",
             "part_one": {
-                "mean_ms": 0.8468199494444448,
-                "min_ms": 0.728143,
-                "stddev_ms": 0.0659874486157103,
-                "runs": 3600
+                "mean_ms": 0.07239278369769801,
+                "min_ms": 0.068984,
+                "stddev_ms": 0.005893267923074733,
+                "runs": 13814
             },
             "part_two": {
-                "mean_ms": 0.9169265745079677,
-                "min_ms": 0.810621,
-                "stddev_ms": 0.06755214422623941,
-                "runs": 3201
+                "mean_ms": 0.12345501826934976,
+                "min_ms": 0.111658,
+                "stddev_ms": 0.014200592047046342,
+                "runs": 8101
             },
-            "baseline_ms": 0.7111722521739136,
-            "measured": "2026-12-07"
+            "measured": "2026-12-08"
         },
         {
             "id": 4,
             "title": "Day 4: Scratchcards",
             "part_one": {
-                "mean_ms": 0.871712977154726,
-                "min_ms": 0.698439,
-                "stddev_ms": 0.12460742711857767,
-                "runs": 2889
+                "mean_ms": 0.07085887493800039,
+                "min_ms": 0.069428,
+                "stddev_ms": 0.002248242196705966,
+                "runs": 14113
             },
             "part_two": {
-                "mean_ms": 0.9056540649092988,
-                "min_ms": 0.722161,
-                "stddev_ms": 0.08988956081709706,
-                "runs": 3528
+                "mean_ms": 0.07192700546644594,
+                "min_ms": 0.070302,
+                "stddev_ms": 0.0034583206214072472,
+                "runs": 13903
             },
-            "baseline_ms": 0.7974287723880613,
-            "measured": "2026-12-07"
+            "measured": "2026-12-08"
         },
         {
             "id": 5,
             "title": "Day 5: If You Give A Seed A Fertilizer",
             "part_one": {
-                "mean_ms": 0.8363763715783349,
-                "min_ms": 0.6741910000000001,
-                "stddev_ms": 0.08755559148209978,
-                "runs": 3434
+                "mean_ms": 0.017255123494495716,
+                "min_ms": 0.016585,
+                "stddev_ms": 0.001324349564297652,
+                "runs": 57954
             },
             "part_two": {
-                "mean_ms": 0.9281763550378889,
-                "min_ms": 0.724545,
-                "stddev_ms": 0.0963245558501213,
-                "runs": 3563
+                "mean_ms": 0.053673972466724076,
+                "min_ms": 0.049241,
+                "stddev_ms": 0.005249976349794439,
+                "runs": 18632
             },
-            "baseline_ms": 0.8050108235960158,
-            "measured": "2026-12-07"
+            "measured": "2026-12-08"
         },
         {
             "id": 6,
             "title": "Day 6: Wait For It",
             "part_one": {
-                "mean_ms": 0.7020778772717079,
-                "min_ms": 0.5922470000000001,
-                "stddev_ms": 0.06388648011877243,
-                "runs": 4457
+                "mean_ms": 0.0007160910881828515,
+                "min_ms": 0.000598,
+                "stddev_ms": 0.00020415570917505294,
+                "runs": 1396471
             },
             "part_two": {
-                "mean_ms": 16.24732401086956,
-                "min_ms": 15.989425,
-                "stddev_ms": 0.2936757296156215,
-                "runs": 184
+                "mean_ms": 15.398096399999995,
+                "min_ms": 15.28563,
+                "stddev_ms": 0.30982196982610793,
+                "runs": 65
             },
-            "baseline_ms": 0.7082394023288932,
-            "measured": "2026-12-07"
+            "measured": "2026-12-08"
         },
         {
             "id": 7,
             "title": "Day 7: Camel Cards",
             "part_one": {
-                "mean_ms": 1.0626557019841267,
-                "min_ms": 0.9227970000000001,
-                "stddev_ms": 0.06354334305302003,
-                "runs": 2520
+                "mean_ms": 0.29392678577725484,
+                "min_ms": 0.287628,
+                "stddev_ms": 0.013640415971561239,
+                "runs": 3403
             },
             "part_two": {
-                "mean_ms": 1.0833945224416517,
-                "min_ms": 0.941694,
-                "stddev_ms": 0.09233444601506564,
-                "runs": 2785
+                "mean_ms": 0.2978307254318045,
+                "min_ms": 0.289775,
+                "stddev_ms": 0.0196208519172185,
+                "runs": 3358
             },
-            "baseline_ms": 0.7126941189674512,
-            "measured": "2026-12-07"
+            "measured": "2026-12-08"
         },
         {
             "id": 8,
             "title": "Day 8: Haunted Wasteland",
-            "part_one": null,
-            "part_two": null,
-            "baseline_ms": 0.3479206013965665,
-            "measured": "2026-12-06"
+            "part_one": {
+                "mean_ms": 0.36154642443962437,
+                "min_ms": 0.354752,
+                "stddev_ms": 0.010636611797184165,
+                "runs": 2766
+            },
+            "part_two": {
+                "mean_ms": 4.1657935767634875,
+                "min_ms": 3.935012,
+                "stddev_ms": 0.2954107496175899,
+                "runs": 241
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 9,
+            "title": "Day 9: Mirage Maintenance",
+            "part_one": {
+                "mean_ms": 0.1808003849213528,
+                "min_ms": 0.177483,
+                "stddev_ms": 0.007064194710792549,
+                "runs": 5531
+            },
+            "part_two": {
+                "mean_ms": 0.1870752585110366,
+                "min_ms": 0.179146,
+                "stddev_ms": 0.011549441657357867,
+                "runs": 5346
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 10,
+            "title": "Day 10: Pipe Maze",
+            "part_one": {
+                "mean_ms": 0.13122073874819548,
+                "min_ms": 0.128754,
+                "stddev_ms": 0.004352113157450107,
+                "runs": 7621
+            },
+            "part_two": {
+                "mean_ms": 0.1641085864785038,
+                "min_ms": 0.15773,
+                "stddev_ms": 0.008483607291454762,
+                "runs": 6094
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 11,
+            "title": "Day 11: Cosmic Expansion",
+            "part_one": {
+                "mean_ms": 0.32701181229561826,
+                "min_ms": 0.312701,
+                "stddev_ms": 0.02643711521019713,
+                "runs": 3058
+            },
+            "part_two": {
+                "mean_ms": 0.320468628644666,
+                "min_ms": 0.312334,
+                "stddev_ms": 0.019360287730760314,
+                "runs": 3121
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 12,
+            "title": "Day 12: Hot Springs",
+            "part_one": {
+                "mean_ms": 1.2446689228855732,
+                "min_ms": 1.233201,
+                "stddev_ms": 0.03158852536200578,
+                "runs": 804
+            },
+            "part_two": {
+                "mean_ms": 33.1891566451613,
+                "min_ms": 32.522857,
+                "stddev_ms": 0.9416202286271251,
+                "runs": 31
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 13,
+            "title": "Day 13: Point of Incidence",
+            "part_one": {
+                "mean_ms": 0.18770071283783757,
+                "min_ms": 0.183798,
+                "stddev_ms": 0.017204625754495204,
+                "runs": 5328
+            },
+            "part_two": {
+                "mean_ms": 0.17704091201982605,
+                "min_ms": 0.169511,
+                "stddev_ms": 0.006722971540464481,
+                "runs": 5649
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 14,
+            "title": "Day 14: Parabolic Reflector Dish",
+            "part_one": {
+                "mean_ms": 0.07857650498939239,
+                "min_ms": 0.077201,
+                "stddev_ms": 0.00322589231720792,
+                "runs": 12727
+            },
+            "part_two": {
+                "mean_ms": 61.93531435294117,
+                "min_ms": 61.528253,
+                "stddev_ms": 0.41412705084739704,
+                "runs": 17
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 15,
+            "title": "Day 15: Lens Library",
+            "part_one": {
+                "mean_ms": 0.09084158915432876,
+                "min_ms": 0.088659,
+                "stddev_ms": 0.004371918495575254,
+                "runs": 11009
+            },
+            "part_two": {
+                "mean_ms": 0.19241632993458987,
+                "min_ms": 0.189456,
+                "stddev_ms": 0.006707404038152061,
+                "runs": 5198
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 16,
+            "title": "Day 16: The Floor Will Be Lava",
+            "part_one": {
+                "mean_ms": 0.7347377055800296,
+                "min_ms": 0.710778,
+                "stddev_ms": 0.02822740710570248,
+                "runs": 1362
+            },
+            "part_two": {
+                "mean_ms": 85.15562641666666,
+                "min_ms": 83.193772,
+                "stddev_ms": 1.3010441331514633,
+                "runs": 12
+            },
+            "measured": "2026-12-08"
+        },
+        {
+            "id": 17,
+            "title": "Day 17: Clumsy Crucible",
+            "part_one": {
+                "mean_ms": 52.3046338,
+                "min_ms": 51.560329,
+                "stddev_ms": 1.1424204562775855,
+                "runs": 20
+            },
+            "part_two": {
+                "mean_ms": 154.4383157,
+                "min_ms": 152.136115,
+                "stddev_ms": 2.649094403047792,
+                "runs": 10
+            },
+            "measured": "2026-12-08"
         }
     ]
 }

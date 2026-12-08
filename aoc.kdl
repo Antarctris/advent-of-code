@@ -1,5 +1,5 @@
 // Layout used by `aoc <day>`: editor left, debug (tests + debug runs) top right,
-// release (answers + hyperfine timing) bottom right. Started in the year directory.
+// release (answers + timing) bottom right. Started in the year directory.
 layout {
     pane size=1 borderless=true {
         plugin location="tab-bar"
