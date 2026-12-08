@@ -296,26 +296,33 @@ cmd_readme() {
         def spaces($n): if $n > 0 then " " * $n else "" end;
         def pad($w): . + spaces($w - length);
         def lpad($w): spaces($w - length) + .;
-        def cell: if . == null then "-" elif type == "number" then dur else "\(.mean_ms | dur) (\(.min_ms | dur))" end;
+        # every table time uses the same unit (µs), so magnitudes compare at a glance
+        def commas: if length > 3 then (.[:-3] | commas) + "," + .[-3:] else . end;
+        def us: (. * 1000 | fix2 | split(".")) as [$i, $f] | "\($i | commas).\($f)";
+        # [mean, min] cells of one part; legacy records hold a plain number (the mean)
+        def cells: if . == null then ["-", "-"] elif type == "number" then [us, "-"] else [(.mean_ms | us), (.min_ms | us)] end;
 
         (.results | map(select(.id >= 1 and .id <= $days)) | sort_by(.id)) as $rs
         | ([$rs[] | .part_one, .part_two | objects] | length > 0) as $measured
-        | (if $measured then ["Part 1", "Part 2"] else ["Time", "Time"] end) as $labels
-        | ([10, ($labels[] | length), ($rs[] | .part_one, .part_two | cell | length)] | max) as $w
+        # columns of [p1 mean, p1 min, p2 mean, p2 min] to show; legacy tables have no min
+        | (if $measured then [0, 1, 2, 3] else [0, 2] end) as $cols
+        | (if $measured then ["Part 1 mean", "Part 1 min", "Part 2 mean", "Part 2 min"] else ["Part 1", "Part 2"] end | map(. + " (µs)")) as $labels
+        | ([10, ($labels[] | length), ($rs[] | .part_one, .part_two | cells[] | length)] | max) as $w
         | [ foreach $rs[] as $r ({stars: 0};
                 .one = ($r.part_one != null)
                 | .stars += (if .one then 1 else 0 end)
                 # the last star of the year is granted once all others are collected
                 | .two = ($r.part_two != null or .stars == $days * 2 - 1)
                 | .stars += (if $r.part_two != null then 1 else 0 end);
-                "| \("[\($r.title // "Day \($r.id)")](\($links[$r.id - 1]))" | pad(61)) |  \(if .one then "⭐" else "  " end)\(if .two then "⭐" else "  " end) | \($r.part_one | cell | lpad($w)) | \($r.part_two | cell | lpad($w)) |"
+                (($r.part_one | cells) + ($r.part_two | cells)) as $c
+                | "| \("[\($r.title // "Day \($r.id)")](\($links[$r.id - 1]))" | pad(61)) |  \(if .one then "⭐" else "  " end)\(if .two then "⭐" else "  " end) |\([$cols[] | " \($c[.] | lpad($w)) |"] | add)"
             ) ] as $rows
-        | "| \($year | pad(61)) | Stars | \($labels[0] | pad($w)) | \($labels[1] | pad($w)) |",
-          "|\("-" * 63)|:-----:|\("-" * ($w + 1)):|\("-" * ($w + 1)):|",
+        | "| \($year | pad(61)) | Stars |\([$labels[] | " \(pad($w)) |"] | add)",
+          "|\("-" * 63)|:-----:|\([$labels[] | "\("-" * ($w + 1)):|"] | add)",
           $rows[],
           if $measured then
             "",
-            "Times as _mean (min)_ of the solve only, measured inside the binary on the already loaded input (no process startup or input reading). Language: \(.lang)."
+            "Times in µs of the solve only, as mean and minimum over all runs, measured inside the binary on the already loaded input (no process startup or input reading). Language: \(.lang)."
           else empty end
     ' >"$REPORT.tmp"
     mv "$REPORT.tmp" "$REPORT"
