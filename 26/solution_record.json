@@ -136,6 +136,23 @@
                 "runs": 397811
             },
             "measured": "2026-12-08"
+        },
+        {
+            "id": 9,
+            "title": "Day 9: Peaceful Parlor",
+            "part_one": {
+                "mean_ms": 5.707230164772729,
+                "min_ms": 5.145809,
+                "stddev_ms": 0.5890171768792306,
+                "runs": 176
+            },
+            "part_two": {
+                "mean_ms": 8.039467944000002,
+                "min_ms": 7.664402,
+                "stddev_ms": 0.6523203518771599,
+                "runs": 125
+            },
+            "measured": "2026-12-10"
         }
     ]
 }
