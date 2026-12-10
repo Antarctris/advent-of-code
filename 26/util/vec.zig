@@ -2,6 +2,8 @@
 //! directly, `Extensions(V)` adds what the builtins lack: `const vec2 = vec.Extensions(@Vector(2, i64));`
 
 const std = @import("std");
+const mem = std.mem;
+const fmt = std.fmt;
 
 pub fn Extensions(VecT: type) type {
     return switch (@typeInfo(VecT)) {
@@ -42,15 +44,15 @@ pub fn Extensions(VecT: type) type {
             }
 
             pub fn parseStringScalar(str: []const u8, scalar: u8) !VecT {
-                var str_iterator = std.mem.tokenizeScalar(u8, str, scalar);
+                var str_iterator = mem.tokenizeScalar(u8, str, scalar);
                 // Vectors can't be indexed with runtime indices, so fill an array and coerce.
                 var v: [v_info.len]v_info.child = undefined;
                 var i: usize = 0;
                 while (str_iterator.next()) |n_str| : (i += 1) {
                     if (i >= v_info.len) return error.TooManyElements;
                     v[i] = switch (@typeInfo(v_info.child)) {
-                        .int => try std.fmt.parseInt(v_info.child, n_str, 10),
-                        .float => try std.fmt.parseFloat(v_info.child, n_str),
+                        .int => try fmt.parseInt(v_info.child, n_str, 10),
+                        .float => try fmt.parseFloat(v_info.child, n_str),
                         else => @compileError("Vector must hold int or float."),
                     };
                 }
@@ -63,12 +65,12 @@ pub fn Extensions(VecT: type) type {
             }
 
             pub fn inverse(v: VecT) VecT {
-                const isSigned = switch (@typeInfo(T)) {
+                const is_signed = switch (@typeInfo(T)) {
                     .int => |a| a.signedness == .signed,
                     .float => true,
                     else => false,
                 };
-                if (!isSigned) @compileError("Vector Type must be signed for inversion.");
+                if (!is_signed) @compileError("Vector Type must be signed for inversion.");
                 return -v;
             }
 

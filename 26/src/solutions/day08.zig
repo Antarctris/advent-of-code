@@ -1,13 +1,14 @@
 // imports
 const std = @import("std");
 const mem = std.mem;
-const Allocator = std.mem.Allocator;
+const fmt = std.fmt;
+const Allocator = mem.Allocator;
 
 const util = @import("util");
 const Result = util.Result;
 
 // part 1
-pub fn part_one(allocator: Allocator, input: []const u8) !Result {
+pub fn partOne(allocator: Allocator, input: []const u8) !Result {
     const seed, const start, const length = try parseInput(input);
 
     const pw = try allocator.alloc(u8, length);
@@ -17,33 +18,33 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
         pw[i] = seed[indexOfCharAt(seed.len, start + i - 1)];
     }
 
-    return .string(allocator, pw);
+    return .str(allocator, pw);
 }
 
 // brute force version of part 1
-pub fn part_one_bf(allocator: Allocator, input: []const u8) !Result {
+pub fn partOneBruteForce(allocator: Allocator, input: []const u8) !Result {
     const seed, const start, const length = try parseInput(input);
 
     var current = try allocator.alloc(u8, seed.len);
     defer allocator.free(current);
-    std.mem.copyForwards(u8, current, seed);
+    mem.copyForwards(u8, current, seed);
 
     var step: u64 = 1;
     while (current.len < start + length) : (step += 1) {
         var next = try allocator.alloc(u8, current.len + step);
         @memmove(next[0..current.len], current);
         @memmove(next[current.len..], current[step - 1 .. 2 * step - 1]);
-        std.mem.reverse(u8, next[current.len..]);
+        mem.reverse(u8, next[current.len..]);
         allocator.free(current);
         current = next;
     }
 
     std.debug.print("\n{s}\n", .{current});
-    return .string(allocator, current[start - 1 .. start + length - 1]);
+    return .str(allocator, current[start - 1 .. start + length - 1]);
 }
 
 // part 2
-pub fn part_two(allocator: Allocator, input: []const u8) !Result {
+pub fn partTwo(allocator: Allocator, input: []const u8) !Result {
     const seed, const start, const length = try parseInput(input);
     const start_offset = 100000000000000;
 
@@ -54,21 +55,21 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
         pw[i] = seed[indexOfCharAt(seed.len, start_offset + start + i - 1)];
     }
 
-    return .string(allocator, pw);
+    return .str(allocator, pw);
 }
 
 // shared
 
 fn parseInput(input: []const u8) !struct { []const u8, u64, u64 } {
-    var input_iterator = std.mem.tokenizeAny(u8, input, " \n");
+    var input_iterator = mem.tokenizeAny(u8, input, " \n");
     _ = input_iterator.next();
     const seed = input_iterator.next().?;
     _ = input_iterator.next();
     _ = input_iterator.next();
-    const start = try std.fmt.parseInt(u64, input_iterator.next().?, 10);
+    const start = try fmt.parseInt(u64, input_iterator.next().?, 10);
     _ = input_iterator.next();
     _ = input_iterator.next();
-    const length = try std.fmt.parseInt(u64, input_iterator.next().?, 10);
+    const length = try fmt.parseInt(u64, input_iterator.next().?, 10);
     return .{ seed, start, length };
 }
 
@@ -104,32 +105,32 @@ fn indexOfCharAt(init_len: u64, pos: usize) usize {
 // tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
-    var result = try part_one(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(0, n),
-        .String => |s| try std.testing.expectEqualStrings("dceacbed", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(0, n),
+        .string => |s| try std.testing.expectEqualStrings("dceacbed", s),
     }
 }
 
 test "part_1.sample_2" {
-    var result = try part_one(std.testing.allocator, sample_2);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_2);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(0, n),
-        .String => |s| try std.testing.expectEqualStrings("2043", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(0, n),
+        .string => |s| try std.testing.expectEqualStrings("2043", s),
     }
 }
 
 test "part_2.sample_1" {
-    var result = try part_two(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(0, n),
-        .String => |s| try std.testing.expectEqualStrings("edebcaac", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(0, n),
+        .string => |s| try std.testing.expectEqualStrings("edebcaac", s),
     }
 }
 

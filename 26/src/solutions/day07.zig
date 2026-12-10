@@ -1,14 +1,15 @@
 // imports
 const std = @import("std");
 const mem = std.mem;
-const Allocator = std.mem.Allocator;
+const fmt = std.fmt;
+const Allocator = mem.Allocator;
 
 const util = @import("util");
 const Vec2 = util.grid.Vec2;
 const Result = util.Result;
 
 // part 1
-pub fn part_one(allocator: Allocator, input: []const u8) !Result {
+pub fn partOne(allocator: Allocator, input: []const u8) !Result {
     return solve(allocator, input, "SHOVEL");
 }
 
@@ -19,15 +20,15 @@ pub fn search(allocator: Allocator, input: []const u8, needle: []const u8) !Resu
     var queue: std.ArrayListUnmanaged([]const u8) = .empty;
     defer queue.deinit(allocator);
 
-    var line_iterator = std.mem.tokenizeScalar(u8, input, '\n');
+    var line_iterator = mem.tokenizeScalar(u8, input, '\n');
     while (line_iterator.next()) |line| {
-        var key_it = std.mem.tokenizeAny(u8, line, " ,");
+        var key_it = mem.tokenizeAny(u8, line, " ,");
         const key = key_it.next().?;
         _ = key_it.next(); // skip 'is'
         const s = key_it.next().?;
-        if (std.mem.eql(u8, s, "at")) {
-            const x = try std.fmt.parseInt(i64, key_it.next().?, 10);
-            const y = try std.fmt.parseInt(i64, key_it.next().?, 10);
+        if (mem.eql(u8, s, "at")) {
+            const x = try fmt.parseInt(i64, key_it.next().?, 10);
+            const y = try fmt.parseInt(i64, key_it.next().?, 10);
             try resolved.put(allocator, key, .{ x, y });
         } else {
             try queue.append(allocator, line);
@@ -37,14 +38,14 @@ pub fn search(allocator: Allocator, input: []const u8, needle: []const u8) !Resu
     while (queue.items.len > 0) {
         const len = queue.items.len;
         for (0..queue.items.len) |i| {
-            var item_it = std.mem.tokenizeAny(u8, queue.items[i], " ,");
+            var item_it = mem.tokenizeAny(u8, queue.items[i], " ,");
             const key = item_it.next().?;
             _ = item_it.next(); // skip 'is'
             const s1 = item_it.next().?;
             const s2 = item_it.next().?;
             _ = item_it.next().?; // skip 'from' or 'and'
             const s4 = item_it.next().?;
-            if (std.mem.eql(u8, s1, "between")) {
+            if (mem.eql(u8, s1, "between")) {
                 if (resolved.get(s2)) |a| {
                     if (resolved.get(s4)) |b| {
                         try resolved.put(allocator, key, @divTrunc(a + b, @as(Vec2, @splat(2))));
@@ -54,8 +55,8 @@ pub fn search(allocator: Allocator, input: []const u8, needle: []const u8) !Resu
                 }
             } else {
                 if (resolved.get(s4)) |o| {
-                    const x = try std.fmt.parseInt(i64, s1, 10);
-                    const y = try std.fmt.parseInt(i64, s2, 10);
+                    const x = try fmt.parseInt(i64, s1, 10);
+                    const y = try fmt.parseInt(i64, s2, 10);
                     try resolved.put(allocator, key, o + Vec2{ x, y });
                     _ = queue.swapRemove(i);
                     break;
@@ -66,13 +67,13 @@ pub fn search(allocator: Allocator, input: []const u8, needle: []const u8) !Resu
     }
 
     const shovel = resolved.get(needle).?;
-    const result = try std.fmt.allocPrint(allocator, "{d},{d}", .{ shovel[0], shovel[1] });
+    const result = try fmt.allocPrint(allocator, "{d},{d}", .{ shovel[0], shovel[1] });
     defer allocator.free(result);
-    return .string(allocator, result);
+    return .str(allocator, result);
 }
 
 // part 2
-pub fn part_two(allocator: Allocator, input: []const u8) !Result {
+pub fn partTwo(allocator: Allocator, input: []const u8) !Result {
     return solve(allocator, input, "X");
 }
 
@@ -85,9 +86,9 @@ fn solve(allocator: Allocator, input: []const u8, needle: []const u8) !Result {
         rows.deinit(allocator);
     }
 
-    var line_iterator = std.mem.tokenizeScalar(u8, input, '\n');
+    var line_iterator = mem.tokenizeScalar(u8, input, '\n');
     while (line_iterator.next()) |line| {
-        var item_it = std.mem.tokenizeAny(u8, line, " ,");
+        var item_it = mem.tokenizeAny(u8, line, " ,");
         const key = item_it.next().?;
         _ = item_it.next(); // skip 'is'
         const s1 = item_it.next().?;
@@ -95,20 +96,20 @@ fn solve(allocator: Allocator, input: []const u8, needle: []const u8) !Result {
         const s3 = item_it.next().?;
         const s4 = item_it.next(); // only on 'between' and 'from'
         var row: Row = .{};
-        if (std.mem.eql(u8, s1, "between")) {
+        if (mem.eql(u8, s1, "between")) {
             try addTerm(allocator, &row, id(key), 2);
             try addTerm(allocator, &row, id(s2), -1);
             try addTerm(allocator, &row, id(s4.?), -1);
-        } else if (std.mem.eql(u8, s3, "from")) {
+        } else if (mem.eql(u8, s3, "from")) {
             try addTerm(allocator, &row, id(key), 1);
             try addTerm(allocator, &row, id(s4.?), -1);
-            const x = try std.fmt.parseFloat(f64, s1);
-            const y = try std.fmt.parseFloat(f64, s2);
+            const x = try fmt.parseFloat(f64, s1);
+            const y = try fmt.parseFloat(f64, s2);
             row.rhs = .{ x, y };
         } else {
             try addTerm(allocator, &row, id(key), 1);
-            const x = try std.fmt.parseFloat(f64, s2);
-            const y = try std.fmt.parseFloat(f64, s3);
+            const x = try fmt.parseFloat(f64, s2);
+            const y = try fmt.parseFloat(f64, s3);
             row.rhs = .{ x, y };
         }
         try rows.append(allocator, row);
@@ -131,12 +132,12 @@ fn solve(allocator: Allocator, input: []const u8, needle: []const u8) !Result {
         if (row.coeffs.get(needle_id)) |a| {
             const x: i64 = @intFromFloat(row.rhs[0] / a);
             const y: i64 = @intFromFloat(row.rhs[1] / a);
-            const result = try std.fmt.allocPrint(allocator, "{d},{d}", .{ x, y });
+            const result = try fmt.allocPrint(allocator, "{d},{d}", .{ x, y });
             defer allocator.free(result);
-            return .string(allocator, result);
+            return .str(allocator, result);
         }
     }
-    return .Empty; // No result
+    return .empty; // No result
 }
 
 const Row = struct {
@@ -183,22 +184,22 @@ fn id(name: []const u8) u32 {
 // tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
-    var result = try part_one(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(0, n),
-        .String => |s| try std.testing.expectEqualStrings("10185,13797", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(0, n),
+        .string => |s| try std.testing.expectEqualStrings("10185,13797", s),
     }
 }
 
 test "part_2.sample_1" {
-    var result = try part_two(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(0, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(0, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 

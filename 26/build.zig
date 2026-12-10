@@ -1,4 +1,6 @@
 const std = @import("std");
+const mem = std.mem;
+const fmt = std.fmt;
 
 const solutions_dir = "src/solutions";
 
@@ -89,12 +91,12 @@ fn discoverDays(b: *std.Build) ![]const u8 {
     var it = dir.iterate();
     while (try it.next(io)) |entry| {
         if (entry.kind != .file) continue;
-        if (!std.mem.startsWith(u8, entry.name, "day") or !std.mem.endsWith(u8, entry.name, ".zig")) continue;
+        if (!mem.startsWith(u8, entry.name, "day") or !mem.endsWith(u8, entry.name, ".zig")) continue;
         const digits = entry.name["day".len .. entry.name.len - ".zig".len];
-        const day = std.fmt.parseUnsigned(u8, digits, 10) catch continue;
+        const day = fmt.parseUnsigned(u8, digits, 10) catch continue;
         try days.append(b.allocator, day);
     }
-    std.mem.sortUnstable(u8, days.items, {}, std.sort.asc(u8));
+    mem.sortUnstable(u8, days.items, {}, std.sort.asc(u8));
     return days.items;
 }
 

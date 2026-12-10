@@ -1,23 +1,24 @@
 // imports
 const std = @import("std");
 const mem = std.mem;
-const Allocator = std.mem.Allocator;
+const fmt = std.fmt;
+const Allocator = mem.Allocator;
 
 const util = @import("util");
 const Result = util.Result;
 
 // part 1
-pub fn part_one(allocator: Allocator, input: []const u8) !Result {
+pub fn partOne(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
     _ = input;
-    return .Empty;
+    return .empty;
 }
 
 // part 2
-pub fn part_two(allocator: Allocator, input: []const u8) !Result {
+pub fn partTwo(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
     _ = input;
-    return .Empty;
+    return .empty;
 }
 
 // shared
@@ -25,22 +26,22 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
 // tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
-    var result = try part_one(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(0, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(0, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_1" {
-    var result = try part_two(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(0, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(0, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 

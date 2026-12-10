@@ -6,17 +6,18 @@
 //   TEST_FAIL_FIRST=true     stop after the first failing test
 
 const std = @import("std");
+const mem = std.mem;
 const builtin = @import("builtin");
 const testing = std.testing;
 
-const BORDER: []const u8 = &@as([80]u8, @splat('='));
+const border: []const u8 = &@as([80]u8, @splat('='));
 
 const Status = enum { pass, fail, skip, text };
 
 pub fn main(init: std.process.Init.Minimal) void {
     const gpa = std.heap.page_allocator;
 
-    const fail_first = if (init.environ.getAlloc(gpa, "TEST_FAIL_FIRST")) |v| std.mem.eql(u8, v, "true") else |_| false;
+    const fail_first = if (init.environ.getAlloc(gpa, "TEST_FAIL_FIRST")) |v| mem.eql(u8, v, "true") else |_| false;
     const filter: ?[]const u8 = init.environ.getAlloc(gpa, "TEST_FILTER") catch null;
 
     print("\r\x1b[0K", .{}); // beginning of line and clear to end of line
@@ -27,7 +28,7 @@ pub fn main(init: std.process.Init.Minimal) void {
     var leak: usize = 0;
 
     for (builtin.test_functions) |t| {
-        if (filter) |f| if (std.mem.indexOf(u8, t.name, f) == null) continue;
+        if (filter) |f| if (mem.indexOf(u8, t.name, f) == null) continue;
 
         testing.environ = init.environ;
         testing.allocator_instance = .init(std.heap.page_allocator, .{ .stack_trace_frames = 12 });
@@ -42,7 +43,7 @@ pub fn main(init: std.process.Init.Minimal) void {
         testing.io_instance.deinit();
         if (testing.allocator_instance.deinit() > 0) {
             leak += 1;
-            printStatus(.fail, "\n{s}\n\"{s}\" - Memory Leak\n{s}\n", .{ BORDER, t.name, BORDER });
+            printStatus(.fail, "\n{s}\n\"{s}\" - Memory Leak\n{s}\n", .{ border, t.name, border });
         }
 
         var status: Status = .pass;
@@ -56,7 +57,7 @@ pub fn main(init: std.process.Init.Minimal) void {
             else => {
                 status = .fail;
                 fail += 1;
-                printStatus(.fail, "\n{s}\n\"{s}\" - {t}\n{s}\n", .{ BORDER, t.name, err, BORDER });
+                printStatus(.fail, "\n{s}\n\"{s}\" - {t}\n{s}\n", .{ border, t.name, err, border });
                 if (@errorReturnTrace()) |trace| std.debug.dumpErrorReturnTrace(trace);
             },
         }

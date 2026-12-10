@@ -9,8 +9,10 @@
 //! Exit codes: 0 = ok, 1 = usage/error, 2 = part not implemented.
 
 const std = @import("std");
+const mem = std.mem;
+const fmt = std.fmt;
 const Io = std.Io;
-const Allocator = std.mem.Allocator;
+const Allocator = mem.Allocator;
 
 const solutions = @import("solutions");
 
@@ -22,19 +24,19 @@ pub fn main(init: std.process.Init) !void {
 
     const args = try init.minimal.args.toSlice(arena);
     if (args.len < 4 or args.len > 7) usage();
-    const day = std.fmt.parseUnsigned(u8, args[1], 10) catch usage();
-    const part = std.fmt.parseUnsigned(u8, args[2], 10) catch usage();
+    const day = fmt.parseUnsigned(u8, args[1], 10) catch usage();
+    const part = fmt.parseUnsigned(u8, args[2], 10) catch usage();
     const input = try Io.Dir.cwd().readFileAlloc(io, args[3], arena, .limited(1 << 26)); // 64 MiB
     var bench: Bench = .{};
-    if (args.len > 4) bench.min_runs = std.fmt.parseUnsigned(u64, args[4], 10) catch usage();
-    if (args.len > 5) bench.budget_ms = std.fmt.parseFloat(f64, args[5]) catch usage();
-    if (args.len > 6) bench.deadline_ms = std.fmt.parseFloat(f64, args[6]) catch usage();
+    if (args.len > 4) bench.min_runs = fmt.parseUnsigned(u64, args[4], 10) catch usage();
+    if (args.len > 5) bench.budget_ms = fmt.parseFloat(f64, args[5]) catch usage();
+    if (args.len > 6) bench.deadline_ms = fmt.parseFloat(f64, args[6]) catch usage();
     const stats = args.len > 4;
 
     inline for (solutions.days) |entry| {
         if (entry[0] == day) return switch (part) {
-            1 => run(entry[1].part_one, io, init.gpa, input, bench, stats),
-            2 => run(entry[1].part_two, io, init.gpa, input, bench, stats),
+            1 => run(entry[1].partOne, io, init.gpa, input, bench, stats),
+            2 => run(entry[1].partTwo, io, init.gpa, input, bench, stats),
             else => usage(),
         };
     }
@@ -60,11 +62,11 @@ fn run(comptime part: anytype, io: Io, gpa: Allocator, input: []const u8, b: Ben
         const start: Io.Clock.Timestamp = .now(io, .awake);
         var result = try part(arena.allocator(), input);
         const ms = @as(f64, @floatFromInt(start.untilNow(io).raw.toNanoseconds())) / std.time.ns_per_ms;
-        defer result.deinit();
+        defer result.deinit(arena.allocator());
         if (runs == 0) switch (result) {
-            .Empty => std.process.exit(2),
-            .Number => |n| try stdout.print("{d}\n", .{n}),
-            .String => |s| try stdout.print("{s}\n", .{s.bytes}),
+            .empty => std.process.exit(2),
+            .number => |n| try stdout.print("{d}\n", .{n}),
+            .string => |s| try stdout.print("{s}\n", .{s}),
         };
         total += ms;
         squares += ms * ms;

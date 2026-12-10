@@ -2,24 +2,24 @@ const std = @import("std");
 const mem = std.mem;
 const vec = @import("vec.zig");
 
-const Allocator = std.mem.Allocator;
+const Allocator = mem.Allocator;
 
 /// Position or direction on a grid, x grows east, y grows south.
 /// Use builtin arithmetic (+, -, @min, @max, ...) and `vec2` for the rest.
 pub const Vec2 = @Vector(2, i64);
 pub const vec2 = vec.Extensions(Vec2);
 
-pub const N: Vec2 = .{ 0, -1 };
-pub const E: Vec2 = .{ 1, 0 };
-pub const S: Vec2 = .{ 0, 1 };
-pub const W: Vec2 = .{ -1, 0 };
-pub const CardinalDirections: [4]Vec2 = .{ N, E, S, W };
-pub const NE = N + E;
-pub const SE = S + E;
-pub const SW = S + W;
-pub const NW = N + W;
-pub const OrdinalDirections: [4]Vec2 = .{ NE, SE, SW, NW };
-pub const OctagonalDirections: [8]Vec2 = .{ N, NE, E, SE, S, SW, W, NW };
+pub const n: Vec2 = .{ 0, -1 };
+pub const e: Vec2 = .{ 1, 0 };
+pub const s: Vec2 = .{ 0, 1 };
+pub const w: Vec2 = .{ -1, 0 };
+pub const cardinal_directions: [4]Vec2 = .{ n, e, s, w };
+pub const ne = n + e;
+pub const se = s + e;
+pub const sw = s + w;
+pub const nw = n + w;
+pub const ordinal_directions: [4]Vec2 = .{ ne, se, sw, nw };
+pub const octagonal_directions: [8]Vec2 = .{ n, ne, e, se, s, sw, w, nw };
 
 /// Rectangular grid of bytes, typically parsed from puzzle input.
 pub const Bytes = struct {
@@ -40,11 +40,11 @@ pub const Bytes = struct {
     pub fn parse(allocator: Allocator, input: []const u8) !Bytes {
         // Files usually end with a final \n and therefore an additional empty line, meaning every
         // meaningful line is terminated with \n and this can be used to count meaningful lines.
-        const height = std.mem.count(u8, input, "\n") + @intFromBool(input[input.len - 1] != '\n');
-        const width = std.mem.indexOf(u8, input, "\n").?;
+        const height = mem.count(u8, input, "\n") + @intFromBool(input[input.len - 1] != '\n');
+        const width = mem.indexOf(u8, input, "\n").?;
         var bytes = try allocator.alloc(u8, height * width);
 
-        var line_iterator = std.mem.splitScalar(u8, input, '\n');
+        var line_iterator = mem.splitScalar(u8, input, '\n');
         var index: usize = 0;
         while (line_iterator.next()) |line| : (index += width) {
             if (line.len == 0) continue;
@@ -136,7 +136,7 @@ pub const Bytes = struct {
     pub fn locationOf(self: Bytes, needle: []const u8) ?Vec2 {
         var y: u64 = 0;
         while (y < self.height) : (y += 1) {
-            if (std.mem.indexOf(u8, self.bytes[y * self.width .. (y + 1) * self.width], needle)) |x| {
+            if (mem.indexOf(u8, self.bytes[y * self.width .. (y + 1) * self.width], needle)) |x| {
                 return vec2.from(.{ x, y });
             }
         }
@@ -156,7 +156,7 @@ pub const Bytes = struct {
                 var x: u64 = 0;
                 while (x <= self.width - needle.len) : (x += 1) {
                     const index = self.byteIndexOf(x, y);
-                    if (std.mem.eql(u8, self.bytes[index .. index + needle.len], needle)) {
+                    if (mem.eql(u8, self.bytes[index .. index + needle.len], needle)) {
                         try points.append(allocator, vec2.from(.{ x, y }));
                     }
                 }
@@ -177,23 +177,23 @@ pub const Bytes = struct {
     pub fn borderOfRect(self: Bytes, allocator: Allocator, a: Vec2, b: Vec2) ![]Vec2 {
         var locations: std.ArrayList(Vec2) = .empty;
         errdefer locations.deinit(allocator);
-        const nw = @min(a, b);
-        const size = @max(a, b) - nw;
+        const nw_corner = @min(a, b);
+        const size = @max(a, b) - nw_corner;
 
         var x: i64 = 0;
         var y: i64 = 0;
 
         while (x < size[0]) : (x += 1) {
-            if (self.isInBounds(nw + Vec2{ x, y })) try locations.append(allocator, nw + Vec2{ x, y });
+            if (self.isInBounds(nw_corner + Vec2{ x, y })) try locations.append(allocator, nw_corner + Vec2{ x, y });
         }
         while (y < size[1]) : (y += 1) {
-            if (self.isInBounds(nw + Vec2{ x, y })) try locations.append(allocator, nw + Vec2{ x, y });
+            if (self.isInBounds(nw_corner + Vec2{ x, y })) try locations.append(allocator, nw_corner + Vec2{ x, y });
         }
         while (x > 0) : (x -= 1) {
-            if (self.isInBounds(nw + Vec2{ x, y })) try locations.append(allocator, nw + Vec2{ x, y });
+            if (self.isInBounds(nw_corner + Vec2{ x, y })) try locations.append(allocator, nw_corner + Vec2{ x, y });
         }
         while (y > 0) : (y -= 1) {
-            if (self.isInBounds(nw + Vec2{ x, y })) try locations.append(allocator, nw + Vec2{ x, y });
+            if (self.isInBounds(nw_corner + Vec2{ x, y })) try locations.append(allocator, nw_corner + Vec2{ x, y });
         }
 
         return locations.toOwnedSlice(allocator);
@@ -203,7 +203,7 @@ pub const Bytes = struct {
         var sum: u64 = 0;
         var y: u64 = 0;
         while (y < self.height) : (y += 1) {
-            sum += std.mem.count(u8, self.bytes[y * self.width .. (y + 1) * self.width], needle);
+            sum += mem.count(u8, self.bytes[y * self.width .. (y + 1) * self.width], needle);
         }
         return sum;
     }
@@ -242,13 +242,13 @@ pub const Bytes = struct {
     /// Print rectangle from a to b (both inclusive).
     pub fn printRect(self: Bytes, a: Vec2, b: Vec2) void {
         if (!self.isInBounds(a) or !self.isInBounds(b)) return;
-        const nw = @min(a, b);
-        const se = @max(a, b);
-        const width: u64 = @intCast(se[0] - nw[0] + 1);
-        const height: u64 = @intCast(se[1] - nw[1] + 1);
+        const nw_corner = @min(a, b);
+        const se_corner = @max(a, b);
+        const width: u64 = @intCast(se_corner[0] - nw_corner[0] + 1);
+        const height: u64 = @intCast(se_corner[1] - nw_corner[1] + 1);
 
-        const x: u64 = @intCast(nw[0]);
-        const t: u64 = @intCast(nw[1]);
+        const x: u64 = @intCast(nw_corner[0]);
+        const t: u64 = @intCast(nw_corner[1]);
         std.debug.print("\n", .{});
         for (t..t + height) |y| {
             std.debug.print("{s}\n", .{self.bytes[self.byteIndexOf(x, y)..self.byteIndexOf(x + width, y)]});
@@ -259,16 +259,16 @@ pub const Bytes = struct {
 test Bytes {
     const gpa = std.testing.allocator;
     const grid = try Bytes.parse(gpa, "#.#\n.S.\n#.#\n");
-    defer grid.deinit();
+    defer grid.deinit(gpa);
 
     try std.testing.expectEqual(3, grid.width);
     try std.testing.expectEqual(3, grid.height);
     try std.testing.expectEqual(Vec2{ 1, 1 }, grid.locationOfScalar('S').?);
     try std.testing.expectEqual(4, grid.countScalar('#'));
     try std.testing.expectEqual('#', grid.get(vec2.zero).?);
-    try std.testing.expectEqual(null, grid.get(W));
-    try std.testing.expectEqual(Vec2{ 3, 3 }, grid.corner(SE));
-    try std.testing.expectEqual(Vec2{ 3, 0 }, grid.corner(E));
+    try std.testing.expectEqual(null, grid.get(w));
+    try std.testing.expectEqual(Vec2{ 3, 3 }, grid.corner(se));
+    try std.testing.expectEqual(Vec2{ 3, 0 }, grid.corner(e));
 
     const scalars = try grid.scalars(gpa);
     defer gpa.free(scalars);
@@ -282,8 +282,8 @@ test Bytes {
     defer gpa.free(border);
     try std.testing.expectEqual(8, border.len);
 
-    const transposed = try grid.transpose();
-    defer transposed.deinit();
+    const transposed = try grid.transpose(gpa);
+    defer transposed.deinit(gpa);
     try std.testing.expectEqualSlices(u8, grid.bytes, transposed.bytes);
 }
 
@@ -293,6 +293,6 @@ test Vec2 {
     try std.testing.expectEqual(7, vec2.manhattanDistance(a, b));
     try std.testing.expectEqual(4, vec2.chebyshevDistance(a, b));
     try std.testing.expectEqual(5.0, vec2.euclideanDistance(a, b));
-    try std.testing.expectEqual(E, -vec2.perpendicular(N));
-    try std.testing.expectEqual(Vec2{ 1, -1 }, NE);
+    try std.testing.expectEqual(e, -vec2.perpendicular(n));
+    try std.testing.expectEqual(Vec2{ 1, -1 }, ne);
 }

@@ -1,47 +1,47 @@
 // imports
 const std = @import("std");
 const mem = std.mem;
-const Allocator = std.mem.Allocator;
+const Allocator = mem.Allocator;
 
 const util = @import("util");
 const grid = util.grid;
 const Result = util.Result;
 
 // part 1
-pub fn part_one(allocator: Allocator, input: []const u8) !Result {
+pub fn partOne(allocator: Allocator, input: []const u8) !Result {
     var state = try State.init(allocator, input, false);
-    defer state.deinit();
-    _ = try state.fill();
-    return .number(calcPrintTime(state.board));
+    defer state.deinit(allocator);
+    _ = try state.fill(allocator);
+    return .num(calcPrintTime(state.board));
 }
 
 // part 2
-pub fn part_two(allocator: Allocator, input: []const u8) !Result {
+pub fn partTwo(allocator: Allocator, input: []const u8) !Result {
     var state = try State.init(allocator, input, true);
-    defer state.deinit();
+    defer state.deinit(allocator);
     const start, _ = trace(state.board, .{ .p = state.board.locationOfScalar('F').?, .d = 1 });
-    if (!try solve(&state, start.?)) return error.SolutionNotFound;
-    return .number(calcPrintTime(state.board));
+    if (!try solve(&state, allocator, start.?)) return error.SolutionNotFound;
+    return .num(calcPrintTime(state.board));
 }
 
 const Orientation = struct { p: grid.Vec2, d: u2 };
 
-fn solve(state: *State, o: Orientation) !bool {
-    if (try state.fill() == .contradiction) return false;
+fn solve(state: *State, allocator: Allocator, o: Orientation) !bool {
+    if (try state.fill(allocator) == .contradiction) return false;
 
     const o_traced, _ = trace(state.board, o);
     const from = o_traced orelse return state.placed == state.total; // loop closed
 
-    const next = from.p + grid.CardinalDirections[from.d];
+    const next = from.p + grid.cardinal_directions[from.d];
     const in = from.d +% 2;
     for (0..4) |d| {
         const out: u2 = @intCast(d);
         if (out == in) continue;
-        const c = state.board.get(next + grid.CardinalDirections[out]) orelse continue;
+        const c = state.board.get(next + grid.cardinal_directions[out]) orelse continue;
         if (c != '.' and mask(c) & dmask(out +% 2) == 0) continue; // No matching connection
 
         const undo_len = state.undo_stack.items.len;
-        if (try state.place(next, shapeOf(dmask(in) | dmask(out)).?) == .progress and try solve(state, from)) return true;
+        if (try state.place(allocator, next, shapeOf(dmask(in) | dmask(out)).?) == .progress and try solve(state, allocator, from)) return true;
         state.undoTo(undo_len);
     }
     return false;
@@ -52,7 +52,7 @@ fn trace(mainboard: grid.Bytes, start: Orientation) struct { ?Orientation, u64 }
     var o = start;
     var steps: u64 = 0;
     while (true) {
-        const next = o.p + grid.CardinalDirections[o.d];
+        const next = o.p + grid.cardinal_directions[o.d];
         steps += 1;
         const c = mainboard.get(next) orelse unreachable;
         if (c == '.') return .{ o, steps };
@@ -78,19 +78,18 @@ fn dmask(d: u2) u4 {
 }
 
 fn mask(c: u8) u4 { // '.', '#' and unknown chars connect nowhere
-    const i = std.mem.indexOfScalar(u8, shapes, c) orelse return 0;
+    const i = mem.indexOfScalar(u8, shapes, c) orelse return 0;
     return masks[i];
 }
 
 fn shapeOf(m: u4) ?u8 {
-    return shapes[std.mem.indexOfScalar(u4, &masks, m) orelse return null];
+    return shapes[mem.indexOfScalar(u4, &masks, m) orelse return null];
 }
 
 const Deduction = enum { none, progress, contradiction };
 
 /// The board plus everything needed to undo placements and to detect loops early.
 const State = struct {
-    allocator: Allocator,
     board: grid.Bytes,
     other_end: []usize, // the cell at the other end following the traces
     undo_stack: std.ArrayListUnmanaged(Undo) = .empty,
@@ -105,13 +104,12 @@ const State = struct {
     fn init(allocator: Allocator, input: []const u8, loop_rule: bool) !State {
         const board = try grid.Bytes.parse(allocator, input);
         var self: State = .{
-            .allocator = allocator,
             .board = board,
             .other_end = try allocator.alloc(usize, board.bytes.len),
             .total = board.bytes.len - board.countScalar('#'),
             .loop_rule = loop_rule,
         };
-        errdefer self.deinit();
+        errdefer self.deinit(allocator);
 
         // Clear the given pipes and place them again one by one, so other_end gets set up
         const given = try allocator.dupe(u8, board.bytes);
@@ -121,7 +119,7 @@ const State = struct {
         }
         for (given, 0..) |c, i| {
             if (mask(c) == 0) continue;
-            if (try self.place(board.locationFromByteIndex(i), c) == .contradiction) return error.InvalidInput;
+            if (try self.place(allocator, board.locationFromByteIndex(i), c) == .contradiction) return error.InvalidInput;
         }
         self.undo_stack.clearRetainingCapacity(); // the given pipes are never undone
 
@@ -130,27 +128,27 @@ const State = struct {
         return self;
     }
 
-    fn deinit(self: *State) void {
-        self.board.deinit(self.allocator);
-        self.allocator.free(self.other_end);
-        self.undo_stack.deinit(self.allocator);
-        self.queue.deinit(self.allocator);
+    fn deinit(self: *State, allocator: Allocator) void {
+        self.board.deinit(allocator);
+        allocator.free(self.other_end);
+        self.undo_stack.deinit(allocator);
+        self.queue.deinit(allocator);
     }
 
     /// Puts pipe `c` on the empty cell `v` and joins the segments it connects to.
     /// Every pipe `c` points to is expected to be '.' or a pipe pointing back.
-    fn place(self: *State, v: grid.Vec2, c: u8) !Deduction {
-        const vi = self.board.byteIndexOfVec(v);
+    fn place(self: *State, allocator: Allocator, p: grid.Vec2, c: u8) !Deduction {
+        const vi = self.board.byteIndexOfVec(p);
         var ends: [2]usize = .{ vi, vi }; // new ends of the joined segment
         var pipes: [2]?usize = .{ null, null }; // neighbouring pipes it connects to
         var k: usize = 0;
         for (0..4) |i| {
             const d: u2 = @intCast(i);
             if (mask(c) & dmask(d) == 0) continue;
-            const n = v + grid.CardinalDirections[d];
-            if ((self.board.get(n) orelse '.') != '.') {
-                pipes[k] = self.board.byteIndexOfVec(n);
-                ends[k] = self.other_end[self.board.byteIndexOfVec(n)];
+            const q = p + grid.cardinal_directions[d];
+            if ((self.board.get(q) orelse '.') != '.') {
+                pipes[k] = self.board.byteIndexOfVec(q);
+                ends[k] = self.other_end[self.board.byteIndexOfVec(q)];
             }
             k += 1;
         }
@@ -160,16 +158,16 @@ const State = struct {
             if (self.placed + 1 != self.total) return .contradiction;
         }
 
-        self.board.set(v, c);
-        try self.undo_stack.append(self.allocator, .{ .v = v, .a = ends[0], .old_a = self.other_end[ends[0]], .b = ends[1], .old_b = self.other_end[ends[1]] });
+        self.board.set(p, c);
+        try self.undo_stack.append(allocator, .{ .v = p, .a = ends[0], .old_a = self.other_end[ends[0]], .b = ends[1], .old_b = self.other_end[ends[1]] });
         self.other_end[ends[0]] = ends[1];
         self.other_end[ends[1]] = ends[0];
         self.placed += 1;
 
         // Recheck the empty cells around v and around both segment ends
-        for ([_]grid.Vec2{ v, self.board.locationFromByteIndex(ends[0]), self.board.locationFromByteIndex(ends[1]) }) |p| {
-            for (grid.CardinalDirections) |dir| {
-                if (self.board.get(p + dir) == '.') try self.queue.append(self.allocator, p + dir);
+        for ([_]grid.Vec2{ p, self.board.locationFromByteIndex(ends[0]), self.board.locationFromByteIndex(ends[1]) }) |v| {
+            for (grid.cardinal_directions) |dir| {
+                if (self.board.get(v + dir) == '.') try self.queue.append(allocator, v + dir);
             }
         }
         return .progress;
@@ -187,9 +185,9 @@ const State = struct {
     }
 
     /// Deduces until the queue is empty
-    fn fill(self: *State) !Deduction {
+    fn fill(self: *State, allocator: Allocator) !Deduction {
         while (self.queue.pop()) |v| {
-            if (try self.deduce(v) == .contradiction) {
+            if (try self.deduce(allocator, v) == .contradiction) {
                 self.queue.clearRetainingCapacity();
                 return .contradiction;
             }
@@ -197,14 +195,14 @@ const State = struct {
         return .progress;
     }
 
-    fn deduce(self: *State, v: grid.Vec2) !Deduction {
+    fn deduce(self: *State, allocator: Allocator, v: grid.Vec2) !Deduction {
         if (self.board.get(v).? != '.') return .none;
 
         var pos: u4 = 0; // connection
         var neg: u4 = 0; // blocked
         for (0..4) |i| {
             const d: u2 = @intCast(i);
-            const c = self.board.get(v + grid.CardinalDirections[d]) orelse '#';
+            const c = self.board.get(v + grid.cardinal_directions[d]) orelse '#';
             if (c == '.') continue; // unknown, could go either way
             if (mask(c) & dmask(d +% 2) != 0) pos |= dmask(d) else neg |= dmask(d);
         }
@@ -214,7 +212,7 @@ const State = struct {
         if (@popCount(pos) > 2 or @popCount(neg) > 2) return .contradiction;
         const m: u4 = if (@popCount(pos) == 2) pos else if (@popCount(neg) == 2) ~neg else return .none; // not enough info yet
 
-        return self.place(v, shapeOf(m) orelse return .none);
+        return self.place(allocator, v, shapeOf(m) orelse return .none);
     }
 
     /// If placement would form an invalid loop, it is blocked
@@ -223,14 +221,14 @@ const State = struct {
         for (0..4) |i| {
             const d: u2 = @intCast(i);
             if (pos_ & dmask(d) == 0) continue;
-            const f = self.other_end[self.board.byteIndexOfVec(v + grid.CardinalDirections[d])];
+            const f = self.other_end[self.board.byteIndexOfVec(v + grid.cardinal_directions[d])];
             for (0..4) |j| { // empty cells that f points into
                 const fd: u2 = @intCast(j);
                 if (mask(self.board.bytes[f]) & dmask(fd) == 0) continue;
-                const t = self.board.locationFromByteIndex(f) + grid.CardinalDirections[fd];
+                const t = self.board.locationFromByteIndex(f) + grid.cardinal_directions[fd];
                 if (self.board.get(t) != '.' or @reduce(.And, t == v)) continue;
                 for (0..4) |k| { // is it next to v?
-                    if (@reduce(.And, v + grid.CardinalDirections[k] == t)) blocked |= dmask(@intCast(k));
+                    if (@reduce(.And, v + grid.cardinal_directions[k] == t)) blocked |= dmask(@intCast(k));
                 }
             }
         }
@@ -263,52 +261,52 @@ fn basePrintTime(char: u8) u64 {
 // tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
-    var result = try part_one(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(290521, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(290521, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_1.sample_2" {
-    var result = try part_one(std.testing.allocator, sample_2);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_2);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(50104, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(50104, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_1.sample_3" {
-    var result = try part_one(std.testing.allocator, sample_3);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_3);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(1853455, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(1853455, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_1" {
-    var result = try part_two(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(662985, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(662985, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_3" {
-    var result = try part_two(std.testing.allocator, sample_3);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_3);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(2663193, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(2663193, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 

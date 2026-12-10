@@ -1,6 +1,8 @@
 //! Parsing numbers out of puzzle input.
 
 const std = @import("std");
+const mem = std.mem;
+const fmt = std.fmt;
 
 /// Value of an ASCII decimal digit, null for any other char.
 pub fn digit(char: u8) ?u4 {
@@ -11,18 +13,18 @@ pub fn digit(char: u8) ?u4 {
 }
 
 /// Parses `delimiter`-separated numbers. Caller owns the returned slice.
-pub fn numbersScalar(allocator: std.mem.Allocator, comptime T: type, base: u8, string: []const u8, delimiter: u8) ![]T {
+pub fn numbersScalar(allocator: mem.Allocator, comptime T: type, base: u8, string: []const u8, delimiter: u8) ![]T {
     var result: std.ArrayList(T) = .empty;
     errdefer result.deinit(allocator);
-    var iterator = std.mem.tokenizeScalar(u8, string, delimiter);
+    var iterator = mem.tokenizeScalar(u8, string, delimiter);
     while (iterator.next()) |num_str| {
-        try result.append(allocator, try std.fmt.parseInt(T, num_str, base));
+        try result.append(allocator, try fmt.parseInt(T, num_str, base));
     }
     return result.toOwnedSlice(allocator);
 }
 
 /// Parses space-separated numbers. Caller owns the returned slice.
-pub fn numbers(allocator: std.mem.Allocator, comptime T: type, string: []const u8, base: u8) ![]T {
+pub fn numbers(allocator: mem.Allocator, comptime T: type, string: []const u8, base: u8) ![]T {
     return numbersScalar(allocator, T, base, string, ' ');
 }
 

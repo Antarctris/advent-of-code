@@ -4,8 +4,8 @@ const std = @import("std");
 /// Don't use for very big numbers (15 digits or more), as rounding breaks this from then on.
 pub fn numeralLength(comptime T: type, n: T, base: T) T {
     if (n == 0) return 1;
-    const logN: T = @intFromFloat(std.math.log(f64, @floatFromInt(base), @floatFromInt(n)));
-    return logN + 1;
+    const log_n: T = @intFromFloat(std.math.log(f64, @floatFromInt(base), @floatFromInt(n)));
+    return log_n + 1;
 }
 
 /// Calculates the amount of digits needed to render this number in base 10

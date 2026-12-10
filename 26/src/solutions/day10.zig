@@ -1,15 +1,15 @@
 // imports
 const std = @import("std");
 const mem = std.mem;
-const Allocator = std.mem.Allocator;
+const Allocator = mem.Allocator;
 
 const util = @import("util");
 const grid = util.grid;
 const Result = util.Result;
 
 // part 1
-pub fn part_one(allocator: Allocator, input: []const u8) !Result {
-    var grid_iterator = std.mem.tokenizeSequence(u8, input, "\n\n");
+pub fn partOne(allocator: Allocator, input: []const u8) !Result {
+    var grid_iterator = mem.tokenizeSequence(u8, input, "\n\n");
     var product: u64 = 1;
     while (grid_iterator.next()) |g| {
         var map = try grid.Bytes.parse(allocator, g);
@@ -18,19 +18,18 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
         defer allocator.free(starts);
         var sum: u64 = 0;
         for (starts) |start| {
-            var graph = util.graph.Implicit(grid.Vec2, grid.Bytes, adjacentScalar).init(allocator, map);
-            defer graph.deinit();
+            var graph = util.graph.Implicit(grid.Vec2, grid.Bytes, adjacentScalar).init(map);
             const cost = try graph.dijkstra(allocator, 4, .cost, &.{start}, .{ .isEndFn = isEndScalar });
             sum += cost.cost;
         }
         product *= sum;
     }
-    return .number(product);
+    return .num(product);
 }
 
 fn adjacentScalar(map: grid.Bytes, buf: []struct { grid.Vec2, u64 }, p: grid.Vec2) []struct { grid.Vec2, u64 } {
     var i: usize = 0;
-    for (grid.CardinalDirections) |d| {
+    for (grid.cardinal_directions) |d| {
         const q = step(map, p, d);
         if (@reduce(.And, q == p)) continue;
         buf[i] = .{ q, 1 };
@@ -44,15 +43,15 @@ fn isEndScalar(map: grid.Bytes, p: grid.Vec2) bool {
 }
 
 // part 2
-pub fn part_two(allocator: Allocator, input: []const u8) !Result {
-    var grid_iterator = std.mem.tokenizeSequence(u8, input, "\n\n");
+pub fn partTwo(allocator: Allocator, input: []const u8) !Result {
+    var grid_iterator = mem.tokenizeSequence(u8, input, "\n\n");
     var product: u64 = 1;
     while (grid_iterator.next()) |g| {
         var map = try grid.Bytes.parse(allocator, g);
         defer map.deinit(allocator);
         product *= try solveBroadcast(allocator, map);
     }
-    return .number(product);
+    return .num(product);
 }
 
 const max_robots = 16;
@@ -66,7 +65,7 @@ const Broadcast = struct {
 
 /// Solve by interpreting the positions of all robots together as one node in the graph.
 /// Dijkstra was too slow, so a distance map is created, containing the distance of each
-/// '.' to 'S' and used as heuristic for a_star
+/// '.' to 'S' and used as heuristic for aStar
 fn solveBroadcast(allocator: Allocator, map: grid.Bytes) !u64 {
     var robot_buf: Robots = undefined;
     const starts = try map.locationsOfScalar(allocator, '@');
@@ -75,9 +74,8 @@ fn solveBroadcast(allocator: Allocator, map: grid.Bytes) !u64 {
     @memcpy(robot_buf[0..starts.len], starts);
     const dist = try createDistMap(allocator, map, 'S');
     defer allocator.free(dist);
-    var graph = util.graph.Implicit(Robots, Broadcast, adjacentMulti).init(allocator, .{ .map = map, .len = starts.len, .dst = dist });
-    defer graph.deinit();
-    const cost = try graph.a_star(allocator, 4, heuristicOverDst, .cost, &.{robot_buf}, .{ .isEndFn = isEndMulti });
+    var graph = util.graph.Implicit(Robots, Broadcast, adjacentMulti).init(.{ .map = map, .len = starts.len, .dst = dist });
+    const cost = try graph.aStar(allocator, 4, heuristicOverDst, .cost, &.{robot_buf}, .{ .isEndFn = isEndMulti });
     return cost.cost;
 }
 
@@ -96,7 +94,7 @@ fn createDistMap(allocator: Allocator, map: grid.Bytes, dest: u8) ![]u32 {
     var i: usize = 0;
     while (i < queue.items.len) : (i += 1) {
         const p = queue.items[i];
-        for (grid.CardinalDirections) |d| {
+        for (grid.cardinal_directions) |d| {
             const q = p + d;
             const qi = map.byteIndexOfVec(q);
             if (map.get(q).? == '#' or dist[qi] != std.math.maxInt(u32)) continue;
@@ -109,12 +107,12 @@ fn createDistMap(allocator: Allocator, map: grid.Bytes, dest: u8) ![]u32 {
 
 fn adjacentMulti(bc: Broadcast, buf: []struct { Robots, u64 }, r: Robots) []struct { Robots, u64 } {
     var n: usize = 0;
-    for (grid.CardinalDirections) |d| {
+    for (grid.cardinal_directions) |d| {
         for (0..bc.len) |i| {
             buf[n].@"0"[i] = step(bc.map, r[i], d);
             buf[n].@"1" = 1;
         }
-        if (std.mem.eql(grid.Vec2, r[0..bc.len], buf[n].@"0"[0..bc.len])) continue;
+        if (mem.eql(grid.Vec2, r[0..bc.len], buf[n].@"0"[0..bc.len])) continue;
         n += 1;
     }
     return buf[0..n];
@@ -147,22 +145,22 @@ fn step(map: grid.Bytes, p: grid.Vec2, d: grid.Vec2) grid.Vec2 {
 // tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
-    var result = try part_one(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(48384, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(48384, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_1" {
-    var result = try part_two(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(11424, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(11424, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 

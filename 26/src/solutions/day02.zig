@@ -1,13 +1,13 @@
 // imports
 const std = @import("std");
 const mem = std.mem;
-const Allocator = std.mem.Allocator;
+const Allocator = mem.Allocator;
 
 const util = @import("util");
 const Result = util.Result;
 
 // part 1
-pub fn part_one(allocator: Allocator, input: []const u8) !Result {
+pub fn partOne(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
     var distance: u64 = 0;
     var current: u8 = 'r';
@@ -17,23 +17,23 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
             distance += 6;
             continue;
         }
-        const start = std.mem.findScalar(u8, waypoints, current).?;
-        const stop = std.mem.findScalarPos(u8, waypoints, start, next).?;
+        const start = mem.findScalar(u8, waypoints, current).?;
+        const stop = mem.findScalarPos(u8, waypoints, start, next).?;
         distance += stop - start;
         current = next;
     }
 
-    return Result.number(distance);
+    return .num(distance);
 }
 
 const waypoints = "roygbvroygbv";
 
 // part 2
-pub fn part_two(allocator: Allocator, input: []const u8) !Result {
+pub fn partTwo(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
     var counts: [6]u64 = .{ 0, 0, 0, 0, 0, 0 };
     for (input) |next| {
-        if (color_index(next)) |c| {
+        if (colorIndex(next)) |c| {
             counts[c] += 1;
         }
     }
@@ -55,10 +55,10 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
         }
     }
 
-    return Result.number(distance);
+    return .num(distance);
 }
 
-pub fn color_index(char: u8) ?usize {
+pub fn colorIndex(char: u8) ?usize {
     return switch (char) {
         'r' => 0,
         'o' => 1,
@@ -75,82 +75,82 @@ pub fn color_index(char: u8) ?usize {
 // tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
-    var result = try part_one(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(16, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(16, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_1.sample_2" {
-    var result = try part_one(std.testing.allocator, sample_2);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_2);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(11, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(11, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_1.sample_3" {
-    var result = try part_one(std.testing.allocator, sample_3);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_3);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(30, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(30, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_1.sample_4" {
-    var result = try part_one(std.testing.allocator, sample_4);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_4);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(35, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(35, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_5" {
-    var result = try part_two(std.testing.allocator, sample_5);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_5);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(32, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(32, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_6" {
-    var result = try part_two(std.testing.allocator, sample_6);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_6);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(33, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(33, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_7" {
-    var result = try part_two(std.testing.allocator, sample_7);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_7);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(55, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(55, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_8" {
-    var result = try part_two(std.testing.allocator, sample_8);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_8);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(103, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(103, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 

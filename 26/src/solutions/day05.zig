@@ -1,13 +1,13 @@
 // imports
 const std = @import("std");
 const mem = std.mem;
-const Allocator = std.mem.Allocator;
+const Allocator = mem.Allocator;
 
 const util = @import("util");
 const Result = util.Result;
 
 // part 1
-pub fn part_one(allocator: Allocator, input: []const u8) !Result {
+pub fn partOne(allocator: Allocator, input: []const u8) !Result {
     var buttons = try parseButtons(allocator, input);
     defer buttons.deinit(allocator);
 
@@ -27,11 +27,11 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
         total_times += time;
     }
 
-    return .number(total_times);
+    return .num(total_times);
 }
 
 // part 2
-pub fn part_two(allocator: Allocator, input: []const u8) !Result {
+pub fn partTwo(allocator: Allocator, input: []const u8) !Result {
     var buttons = try parseButtons(allocator, input);
     defer buttons.deinit(allocator);
 
@@ -55,19 +55,19 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Result {
         total_times += time;
     }
 
-    return .number(total_times);
+    return .num(total_times);
 }
 
 // shared
 
 fn parseButtons(allocator: Allocator, input: []const u8) !std.ArrayList(Button) {
-    var button_iterator = std.mem.tokenizeAny(u8, input, " \n");
+    var button_iterator = mem.tokenizeAny(u8, input, " \n");
     var buttons: std.ArrayList(Button) = .empty;
 
     while (button_iterator.next()) |button_str| {
-        if (std.mem.eql(u8, button_str, "[oct]")) {
+        if (mem.eql(u8, button_str, "[oct]")) {
             try buttons.append(allocator, .{ .unary = oct });
-        } else if (std.mem.eql(u8, button_str, "[bksp]")) {
+        } else if (mem.eql(u8, button_str, "[bksp]")) {
             try buttons.append(allocator, .{ .unary = bksp });
         } else if (button_str.len == 3) {
             if (util.parse.digit(button_str[1])) |value| {
@@ -163,22 +163,22 @@ fn bksp(num: u64) u64 {
 // tests ----------------------------------------------------------------------------------
 
 test "part_1.sample_1" {
-    var result = try part_one(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partOne(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(4268, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(4268, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 
 test "part_2.sample_1" {
-    var result = try part_two(std.testing.allocator, sample_1);
-    defer result.deinit();
+    var result = try partTwo(std.testing.allocator, sample_1);
+    defer result.deinit(std.testing.allocator);
     switch (result) {
-        .Empty => return error.SkipZigTest,
-        .Number => |n| try std.testing.expectEqual(35332647, n),
-        .String => |s| try std.testing.expectEqualStrings("", s.bytes),
+        .empty => return error.SkipZigTest,
+        .number => |n| try std.testing.expectEqual(35332647, n),
+        .string => |s| try std.testing.expectEqualStrings("", s),
     }
 }
 

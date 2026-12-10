@@ -1,4 +1,5 @@
 const std = @import("std");
+const mem = std.mem;
 
 /// Unstable in-place sort, see https://ziglang.org/documentation/0.13.0/std/#std.sort.heapContext
 pub fn heapOrder(
@@ -16,7 +17,7 @@ pub fn heapOrder(
         }
 
         pub fn swap(ctx: @This(), a: usize, b: usize) void {
-            return std.mem.swap(T, &ctx.items[a], &ctx.items[b]);
+            return mem.swap(T, &ctx.items[a], &ctx.items[b]);
         }
     };
     std.sort.heapContext(0, items.len, Context{ .items = items, .sub_ctx = context });
