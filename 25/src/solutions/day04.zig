@@ -1,5 +1,3 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
@@ -7,16 +5,9 @@ const Allocator = std.mem.Allocator;
 
 const util = @import("util");
 const grid = util.grid;
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 4: Printing Department";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     var paperrolls = try grid.ByteGrid.parse(allocator, input);
     defer paperrolls.deinit();
 
@@ -39,10 +30,10 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
         }
     }
 
-    return Solution.Result.number(accessible_rolls);
+    return Result.number(accessible_rolls);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     var paperrolls = try grid.ByteGrid.parse(allocator, input);
     defer paperrolls.deinit();
 
@@ -70,7 +61,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
         }
     }
 
-    return Solution.Result.number(removed_rolls);
+    return Result.number(removed_rolls);
 }
 
 test "part_1.sample_1" {

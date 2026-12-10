@@ -1,21 +1,12 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 2: Gift Shop";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
 
     var result: u64 = 0;
@@ -43,10 +34,10 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
             }
         }
     }
-    return Solution.Result.number(result);
+    return Result.number(result);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
 
     var result: u64 = 0;
@@ -63,7 +54,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
             }
         }
     }
-    return Solution.Result.number(result);
+    return Result.number(result);
 }
 
 // Pure mathematical solution

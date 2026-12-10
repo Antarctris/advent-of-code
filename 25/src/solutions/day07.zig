@@ -1,5 +1,3 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
@@ -7,16 +5,9 @@ const Allocator = std.mem.Allocator;
 
 const util = @import("util");
 const grid = util.grid;
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 7: Laboratories";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     var tachyon_manifold_diagram = try grid.ByteGrid.parse(allocator, input);
     defer tachyon_manifold_diagram.deinit();
 
@@ -44,10 +35,10 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
         }
     }
 
-    return Solution.Result.number(tachyon_splits);
+    return Result.number(tachyon_splits);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     var tachyon_manifold_diagram = try grid.ByteGrid.parse(allocator, input);
     defer tachyon_manifold_diagram.deinit();
 
@@ -57,7 +48,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
     const timeline_start = std.mem.indexOfScalar(u8, tachyon_manifold_diagram.bytes, 'S').? + tachyon_manifold_diagram.width;
     const timeline_count = try discoverTimelines(&timeline_memo, tachyon_manifold_diagram.bytes, tachyon_manifold_diagram.width, timeline_start);
 
-    return Solution.Result.number(timeline_count);
+    return Result.number(timeline_count);
 }
 
 pub fn discoverTimelines(timeline_memo: *std.AutoHashMap(usize, u64), tachyon_manifold_diagram: []const u8, diagram_width: usize, timeline_index: usize) !u64 {

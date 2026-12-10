@@ -6,6 +6,8 @@ pub const grid = @import("grid.zig");
 pub const math = @import("math.zig");
 pub const mem = @import("mem.zig");
 
+pub const Result = @import("result.zig").Result;
+
 pub const testonly = struct {
     pub fn print(comptime fmt: []const u8, args: anytype) void {
         if (!builtin.is_test) return;

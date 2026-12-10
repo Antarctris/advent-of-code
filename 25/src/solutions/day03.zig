@@ -1,21 +1,12 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 3: Lobby";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
 
     var result: u64 = 0;
@@ -35,10 +26,10 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
         result += (left - '0') * 10 + (right - '0');
     }
 
-    return Solution.Result.number(result);
+    return Result.number(result);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
 
     var result: u64 = 0;
@@ -48,7 +39,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
         result += try findLargestNumber(12, line);
     }
 
-    return Solution.Result.number(result);
+    return Result.number(result);
 }
 
 // I could have used this to replace my original solution of part 1, but I

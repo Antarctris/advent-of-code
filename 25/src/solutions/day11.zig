@@ -1,21 +1,12 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 11: Reactor";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     var map = std.AutoHashMap(u64, []const u8).init(allocator);
     defer map.deinit();
 
@@ -30,10 +21,10 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
 
     const routes = try countRoutesRec(&memo, &map, k("you"), k("out"));
 
-    return Solution.Result.number(routes);
+    return Result.number(routes);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     var map = std.AutoHashMap(u64, []const u8).init(allocator);
     defer map.deinit();
 
@@ -53,7 +44,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
     const dac_to_out = try countRoutesRec(&memo, &map, k("dac"), k("out"));
     const bad_routes: u64 = svr_to_fft * fft_to_dac * dac_to_out;
 
-    return Solution.Result.number(bad_routes);
+    return Result.number(bad_routes);
 }
 
 fn k(str: []const u8) u64 {

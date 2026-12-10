@@ -1,21 +1,12 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 6: Trash Compactor";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     _ = allocator;
     var line_iterator = std.mem.tokenizeScalar(u8, input, '\n');
     var col_iterator_array: [5]std.mem.TokenIterator(u8, .scalar) = undefined;
@@ -38,10 +29,10 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
         sum += n;
     }
 
-    return Solution.Result.number(sum);
+    return Result.number(sum);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     var grid0 = try util.grid.ByteGrid.parse(allocator, input);
     defer grid0.deinit();
     var gridT = try grid0.columnsToRows();
@@ -68,7 +59,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
     }
     sum += current;
 
-    return Solution.Result.number(sum);
+    return Result.number(sum);
 }
 
 pub fn isWhitespace(str: []const u8) bool {

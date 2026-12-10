@@ -1,25 +1,16 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 8: Playground";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     return try part_one_p(allocator, input, 1000);
 }
 
-pub fn part_one_p(allocator: Allocator, input: []const u8, comptime n: usize) !Solution.Result {
+pub fn part_one_p(allocator: Allocator, input: []const u8, comptime n: usize) !Result {
     const coordinate_count = mem.count(u8, input, "\n");
     var coordinates = try std.ArrayList(Vec3).initCapacity(allocator, coordinate_count);
     defer coordinates.deinit(allocator);
@@ -88,10 +79,10 @@ pub fn part_one_p(allocator: Allocator, input: []const u8, comptime n: usize) !S
     mem.sort(usize, groups, {}, std.sort.desc(usize));
     const product = groups[0] * groups[1] * groups[2];
 
-    return Solution.Result.number(product);
+    return Result.number(product);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     const coordinate_count = mem.count(u8, input, "\n");
     var coordinates = try std.ArrayList(Vec3).initCapacity(allocator, coordinate_count);
     defer coordinates.deinit(allocator);
@@ -157,7 +148,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
 
     const result: u64 = @intFromFloat(last_link.?.a[0] * last_link.?.b[0]);
 
-    return Solution.Result.number(result);
+    return Result.number(result);
 }
 
 const Vec3 = @Vector(3, f64);

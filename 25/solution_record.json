@@ -1,77 +1,204 @@
 {
-    "lang": "Zig",
+    "lang": "Zig 0.15.2",
     "results": [
         {
             "id": 1,
             "title": "Day 1: Secret Entrance",
-            "part_one": 0.10009100288152695,
-            "part_two": 0.14287999272346497
+            "part_one": {
+                "mean_ms": 0.09350214202898503,
+                "min_ms": 0.089611,
+                "stddev_ms": 0.004854909104344209,
+                "runs": 10695
+            },
+            "part_two": {
+                "mean_ms": 0.1279078668627702,
+                "min_ms": 0.114664,
+                "stddev_ms": 0.005360637213974723,
+                "runs": 7819
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 2,
             "title": "Day 2: Gift Shop",
-            "part_one": 23.50358772277832,
-            "part_two": 76.46465301513672
+            "part_one": {
+                "mean_ms": 22.547007755555555,
+                "min_ms": 22.413408,
+                "stddev_ms": 0.2744983280938817,
+                "runs": 45
+            },
+            "part_two": {
+                "mean_ms": 77.4287196923077,
+                "min_ms": 76.794483,
+                "stddev_ms": 0.4843851357986121,
+                "runs": 13
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 3,
             "title": "Day 3: Lobby",
-            "part_one": 0.06919000297784805,
-            "part_two": 0.20873099565505981
+            "part_one": {
+                "mean_ms": 0.04106270657797512,
+                "min_ms": 0.038948,
+                "stddev_ms": 0.004090588482764077,
+                "runs": 24354
+            },
+            "part_two": {
+                "mean_ms": 0.12117515448927635,
+                "min_ms": 0.115836,
+                "stddev_ms": 0.0052426832854283265,
+                "runs": 8253
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 4,
             "title": "Day 4: Printing Department",
-            "part_one": 1.4030359983444214,
-            "part_two": 12.286888122558594
+            "part_one": {
+                "mean_ms": 0.8527197834612114,
+                "min_ms": 0.806783,
+                "stddev_ms": 0.059395186528225515,
+                "runs": 1173
+            },
+            "part_two": {
+                "mean_ms": 9.787563951456312,
+                "min_ms": 9.706378,
+                "stddev_ms": 0.12558657894630762,
+                "runs": 103
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 5,
             "title": "Day 5: Cafeteria",
-            "part_one": 0.39584699273109436,
-            "part_two": 0.07817500084638596
+            "part_one": {
+                "mean_ms": 0.23264684391718973,
+                "min_ms": 0.220931,
+                "stddev_ms": 0.0067111325885988405,
+                "runs": 4299
+            },
+            "part_two": {
+                "mean_ms": 0.07668129259316035,
+                "min_ms": 0.069118,
+                "stddev_ms": 0.005009872797349957,
+                "runs": 13042
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 6,
             "title": "Day 6: Trash Compactor",
-            "part_one": 0.13968700170516968,
-            "part_two": 0.12991799414157867
+            "part_one": {
+                "mean_ms": 0.11686355351717662,
+                "min_ms": 0.108868,
+                "stddev_ms": 0.013325110374771828,
+                "runs": 8558
+            },
+            "part_two": {
+                "mean_ms": 0.1116048646356436,
+                "min_ms": 0.106129,
+                "stddev_ms": 0.006296164919254015,
+                "runs": 8961
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 7,
             "title": "Day 7: Laboratories",
-            "part_one": 0.10877499729394913,
-            "part_two": 0.3911080062389374
+            "part_one": {
+                "mean_ms": 0.08215838785737756,
+                "min_ms": 0.07894,
+                "stddev_ms": 0.003780422802511698,
+                "runs": 12172
+            },
+            "part_two": {
+                "mean_ms": 0.25251888285786434,
+                "min_ms": 0.242898,
+                "stddev_ms": 0.009705475340938035,
+                "runs": 3961
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 8,
             "title": "Day 8: Playground",
-            "part_one": 18.014915466308594,
-            "part_two": 40.23237991333008
+            "part_one": {
+                "mean_ms": 37.703051629629634,
+                "min_ms": 33.940848,
+                "stddev_ms": 5.911800668601767,
+                "runs": 27
+            },
+            "part_two": {
+                "mean_ms": 50.95077645000001,
+                "min_ms": 43.723306,
+                "stddev_ms": 5.991043287893649,
+                "runs": 20
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 9,
             "title": "Day 9: Movie Theater",
-            "part_one": 1.28227698802948,
-            "part_two": 113251.140625
+            "part_one": {
+                "mean_ms": 0.3622099681274898,
+                "min_ms": 0.340834,
+                "stddev_ms": 0.027805960680473443,
+                "runs": 2761
+            },
+            "part_two": {
+                "mean_ms": 119789.037391,
+                "min_ms": 119789.037391,
+                "stddev_ms": 0,
+                "runs": 1
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 10,
             "title": "Day 10: Factory",
-            "part_one": 7.980192184448242,
-            "part_two": 13698.5546875
+            "part_one": {
+                "mean_ms": 5.356097604278075,
+                "min_ms": 5.328359,
+                "stddev_ms": 0.05798125436342776,
+                "runs": 187
+            },
+            "part_two": {
+                "mean_ms": 15030.048674,
+                "min_ms": 15030.048674,
+                "stddev_ms": 0,
+                "runs": 1
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 11,
             "title": "Day 11: Reactor",
-            "part_one": 0.11266499757766724,
-            "part_two": 0.39547601342201233
+            "part_one": {
+                "mean_ms": 0.04315941186879564,
+                "min_ms": 0.040253,
+                "stddev_ms": 0.0025656694991369887,
+                "runs": 23170
+            },
+            "part_two": {
+                "mean_ms": 0.1765070958348042,
+                "min_ms": 0.165558,
+                "stddev_ms": 0.014682663611688261,
+                "runs": 5666
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 12,
             "title": "Day 12: Christmas Tree Farm",
-            "part_one": 0.18927399814128876,
-            "part_two": null
+            "part_one": {
+                "mean_ms": 0.14236600868327448,
+                "min_ms": 0.125759,
+                "stddev_ms": 0.01769529402222798,
+                "runs": 7025
+            },
+            "part_two": null,
+            "measured": "2026-12-10"
         }
     ]
 }

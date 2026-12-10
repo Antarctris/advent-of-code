@@ -1,21 +1,12 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
+const Result = util.Result;
 
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 5: Cafeteria";
-}
-
-pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     var line_iterator = mem.splitScalar(u8, input, '\n');
 
     var ranges = try std.ArrayList(Range).initCapacity(allocator, 1000);
@@ -41,10 +32,10 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Solution.Result {
             }
         }
     }
-    return Solution.Result.number(fresh_ids);
+    return Result.number(fresh_ids);
 }
 
-pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
+pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     var line_iterator = mem.splitScalar(u8, input, '\n');
 
     var ranges = try std.ArrayList(Range).initCapacity(allocator, 200);
@@ -67,7 +58,7 @@ pub fn part_two(allocator: Allocator, input: []const u8) !Solution.Result {
         fresh_ids += range.count();
     }
 
-    return Solution.Result.number(fresh_ids);
+    return Result.number(fresh_ids);
 }
 
 const Range = struct {
