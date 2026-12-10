@@ -10,7 +10,7 @@ const Result = util.Result;
 // part 1
 pub fn part_one(allocator: Allocator, input: []const u8) !Result {
     var tree_map = try grid.Bytes.parse(allocator, input);
-    defer tree_map.deinit();
+    defer tree_map.deinit(allocator);
 
     var squares: u64 = 0;
 
@@ -39,7 +39,7 @@ pub fn part_one(allocator: Allocator, input: []const u8) !Result {
 // part 2
 pub fn part_two(allocator: Allocator, input: []const u8) !Result {
     var tree_map = try grid.Bytes.parse(allocator, input);
-    defer tree_map.deinit();
+    defer tree_map.deinit(allocator);
 
     var squares: u64 = 0;
 

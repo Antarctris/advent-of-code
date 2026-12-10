@@ -23,7 +23,6 @@ pub const OctagonalDirections: [8]Vec2 = .{ N, NE, E, SE, S, SW, W, NW };
 
 /// Rectangular grid of bytes, typically parsed from puzzle input.
 pub const Bytes = struct {
-    allocator: Allocator,
     width: u64,
     height: u64,
     bytes: []u8,
@@ -32,7 +31,6 @@ pub const Bytes = struct {
         const bytes = try allocator.alloc(u8, width * height);
         if (initial) |value| @memset(bytes, value);
         return .{
-            .allocator = allocator,
             .width = width,
             .height = height,
             .bytes = bytes,
@@ -54,30 +52,37 @@ pub const Bytes = struct {
         }
 
         return .{
-            .allocator = allocator,
             .height = @intCast(height),
             .width = @intCast(width),
             .bytes = bytes,
         };
     }
 
-    pub fn columnsToRows(self: Bytes) !Bytes {
-        var bytes = try self.allocator.alloc(u8, self.height * self.width);
+    pub fn dupe(self: Bytes, allocator: Allocator) !Bytes {
+        return .{
+            .height = self.height,
+            .width = self.width,
+            .bytes = try allocator.dupe(u8, self.bytes),
+        };
+    }
+
+    /// Swaps rows and columns of the grid
+    pub fn transpose(self: Bytes, allocator: Allocator) !Bytes {
+        var bytes = try allocator.alloc(u8, self.height * self.width);
         for (0..self.height) |y| {
             for (0..self.width) |x| {
                 bytes[x * self.height + y] = self.bytes[self.byteIndexOf(x, y)];
             }
         }
         return .{
-            .allocator = self.allocator,
             .height = self.width,
             .width = self.height,
             .bytes = bytes,
         };
     }
 
-    pub fn deinit(self: Bytes) void {
-        self.allocator.free(self.bytes);
+    pub fn deinit(self: Bytes, allocator: Allocator) void {
+        allocator.free(self.bytes);
     }
 
     pub fn hash(self: Bytes) u64 {
@@ -100,8 +105,12 @@ pub const Bytes = struct {
         return y * self.width + x;
     }
 
-    fn byteIndexOfVec(self: Bytes, p: Vec2) u64 {
+    pub fn byteIndexOfVec(self: Bytes, p: Vec2) u64 {
         return self.byteIndexOf(@intCast(p[0]), @intCast(p[1]));
+    }
+
+    pub fn locationFromByteIndex(self: Bytes, i: usize) Vec2 {
+        return .{ @intCast(i % self.width), @intCast(i / self.width) };
     }
 
     pub fn isInBounds(self: Bytes, p: Vec2) bool {
@@ -115,10 +124,10 @@ pub const Bytes = struct {
 
     pub fn scalars(self: Bytes, allocator: Allocator) ![]u8 {
         var elements: std.array_hash_map.Auto(u8, void) = .empty;
-        defer elements.deinit(self.allocator);
+        defer elements.deinit(allocator);
 
         for (self.bytes) |b| {
-            try elements.put(self.allocator, b, {});
+            try elements.put(allocator, b, {});
         }
 
         return try allocator.dupe(u8, elements.keys());
@@ -273,7 +282,7 @@ test Bytes {
     defer gpa.free(border);
     try std.testing.expectEqual(8, border.len);
 
-    const transposed = try grid.columnsToRows();
+    const transposed = try grid.transpose();
     defer transposed.deinit();
     try std.testing.expectEqualSlices(u8, grid.bytes, transposed.bytes);
 }
