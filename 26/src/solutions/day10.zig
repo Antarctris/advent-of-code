@@ -108,9 +108,10 @@ fn createDistMap(allocator: Allocator, map: grid.Bytes, dest: u8) ![]u32 {
 fn adjacentMulti(bc: Broadcast, buf: []struct { Robots, u64 }, r: Robots) []struct { Robots, u64 } {
     var n: usize = 0;
     for (grid.cardinal_directions) |d| {
+        buf[n].@"0" = r;
+        buf[n].@"1" = 1;
         for (0..bc.len) |i| {
             buf[n].@"0"[i] = step(bc.map, r[i], d);
-            buf[n].@"1" = 1;
         }
         if (mem.eql(grid.Vec2, r[0..bc.len], buf[n].@"0"[0..bc.len])) continue;
         n += 1;

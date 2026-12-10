@@ -11,6 +11,7 @@ pub const Query = enum {
     routes,
     all_routes,
 };
+const all_routes_not_supported = "aStar/dijkstra do not support .all_routes, use allRoutes instead";
 
 pub fn Implicit(
     comptime T: type,
@@ -72,45 +73,44 @@ pub fn Implicit(
         const Node = struct {
             t: T,
             cost: u64,
+            cost_est: u64,
         };
 
-        const Visit = struct {
-            cost: u64 = std.math.maxInt(u64),
-            prev: ?[]T = null,
-            len: usize = 0,
+        fn Visit(comptime query: Query) type {
+            return switch (query) {
+                .cost => struct {
+                    cost: u64 = std.math.maxInt(u64),
+                },
+                .route => struct {
+                    cost: u64 = std.math.maxInt(u64),
+                    prev: ?T = null,
+                },
+                .routes => struct {
+                    cost: u64 = std.math.maxInt(u64),
+                    prev: std.ArrayListUnmanaged(T) = .empty,
 
-            fn appendPrev(self: *Visit, allocator: Allocator, a: T) !void {
-                if (self.prev == null) {
-                    self.prev = try allocator.alloc(T, 5);
-                } else if (self.len >= self.prev.?.len) {
-                    self.prev = try allocator.realloc(self.prev.?, self.prev.?.len + 5);
-                }
-                self.prev.?[self.len] = a;
-                self.len += 1;
-            }
-
-            fn containsPrev(self: Visit, a: T) bool {
-                const prev = self.prev orelse return false;
-                for (prev[0..self.len]) |p| {
-                    if (std.meta.eql(a, p)) return true;
-                }
-                return false;
-            }
-        };
-
-        const Visited = AutoHashMap(T, Visit);
-
-        fn Queue(comptime heuristicFn: ?fn (context: Context, a: T) u64) type {
-            return PriorityQueue(Node, Context, struct {
-                fn order(context: Context, a: Node, b: Node) std.math.Order {
-                    if (heuristicFn) |h| {
-                        return std.math.order(a.cost + h(context, a.t), b.cost + h(context, b.t));
-                    } else {
-                        return std.math.order(a.cost, b.cost);
+                    fn containsPrev(self: @This(), a: T) bool {
+                        for (self.prev.items) |p| {
+                            if (std.meta.eql(a, p)) return true;
+                        }
+                        return false;
                     }
-                }
-            }.order);
+                },
+                .all_routes => @compileError(all_routes_not_supported),
+            };
         }
+
+        fn Visited(comptime query: Query) type {
+            return AutoHashMap(T, Visit(query));
+        }
+
+        // b and a swapped for tie break: larger cost is closer to goal
+        const Queue = PriorityQueue(Node, Context, struct {
+            fn order(_: Context, a: Node, b: Node) std.math.Order {
+                const primary = std.math.order(a.cost_est, b.cost_est);
+                return if (primary != .eq) primary else std.math.order(b.cost, a.cost);
+            }
+        }.order);
 
         /// A-Star algorithm
         /// Without a `heuristicFn` falls back to Dijkstra's algorithm.
@@ -123,7 +123,7 @@ pub fn Implicit(
             starts: []const T,
             end: End,
         ) !Result {
-            return self.search(allocator, adjacency_buffer_size, heuristicFn, query, starts, end);
+            return self.search(allocator, adjacency_buffer_size, heuristicFn orelse noHeuristic, query, starts, end);
         }
 
         /// Classic Dijkstra algorithm (without heuristic)
@@ -135,35 +135,41 @@ pub fn Implicit(
             starts: []const T,
             end: End,
         ) !Result {
-            return self.search(allocator, adjacency_buffer_size, null, query, starts, end);
+            return self.search(allocator, adjacency_buffer_size, noHeuristic, query, starts, end);
+        }
+
+        fn noHeuristic(_: Context, _: T) u64 {
+            return 0;
         }
 
         fn search(
             self: Self,
             allocator: Allocator,
             adjacency_buffer_size: usize,
-            comptime heuristicFn: ?fn (context: Context, a: T) u64,
+            comptime heuristicFn: fn (context: Context, a: T) u64,
             comptime query: Query,
             starts: []const T,
             end: End,
         ) !Result {
-            if (query == .all_routes) @compileError("aStar/dijkstra do not support .all_routes, use allRoutes instead");
+            if (query == .all_routes) @compileError(all_routes_not_supported);
 
-            var visited: Visited = .empty;
+            // Setup / Preparation
+
+            var visited: Visited(query) = .empty;
             defer {
-                var visited_it = visited.valueIterator();
-                while (visited_it.next()) |visit| {
-                    if (visit.prev) |prev| allocator.free(prev);
+                if (query == .routes) {
+                    var it = visited.valueIterator();
+                    while (it.next()) |v| v.prev.deinit(allocator);
                 }
                 visited.deinit(allocator);
             }
 
-            var queue: Queue(heuristicFn) = .initContext(self.context);
+            var queue = Queue.initContext(self.context);
             defer queue.deinit(allocator);
 
             for (starts) |start| {
-                try queue.push(allocator, Node{ .t = start, .cost = 0 });
-                try visited.put(allocator, start, Visit{ .cost = 0 });
+                try queue.push(allocator, Node{ .t = start, .cost = 0, .cost_est = heuristicFn(self.context, start) });
+                try visited.put(allocator, start, .{ .cost = 0 });
             }
 
             var ends: std.array_hash_map.Auto(Node, void) = .empty;
@@ -172,8 +178,17 @@ pub fn Implicit(
             const adjacency_buf = try allocator.alloc(struct { T, u64 }, adjacency_buffer_size);
             defer allocator.free(adjacency_buf);
 
+            // Run
+
             while (queue.pop()) |node| {
-                if (ends.count() > 0 and ends.keys()[0].cost < node.cost) break;
+                // Skip if we discovered this node already on a faster path
+                if (visited.getPtr(node.t)) |current_record| if (node.cost > current_record.cost) continue;
+
+                // Note: A heuristic function must be admissible, meaning it should never
+                // overestimate the remaining costs (meaning being pessimistic).
+                // Otherwise it might give the wrong result here, since comparison is with
+                // heuristic included for early exit
+                if (ends.count() > 0 and ends.keys()[0].cost_est < node.cost_est) break;
                 if (end.reached(self.context, node.t)) {
                     try ends.put(allocator, node, {});
                     switch (query) {
@@ -183,23 +198,31 @@ pub fn Implicit(
                     }
                 }
 
-                const current_record = visited.get(node.t) orelse Visit{};
-                if (node.cost > current_record.cost) continue;
-
                 for (adjacencyFn(self.context, adjacency_buf, node.t)) |neighbor| {
-                    const next = Node{ .t = neighbor.@"0", .cost = node.cost + neighbor.@"1" };
+                    const n_t = neighbor.@"0";
+                    const n_c = neighbor.@"1";
+                    const next = Node{ .t = n_t, .cost = node.cost + n_c, .cost_est = node.cost + n_c + heuristicFn(self.context, n_t) };
 
                     const gop = try visited.getOrPut(allocator, next.t);
                     if (!gop.found_existing) gop.value_ptr.* = .{};
-                    const neighbor_record = gop.value_ptr;
+                    const rec = gop.value_ptr;
 
-                    if (next.cost < neighbor_record.cost) {
-                        neighbor_record.cost = next.cost;
-                        neighbor_record.len = 0;
-                        try neighbor_record.appendPrev(allocator, node.t);
+                    if (next.cost < rec.cost) {
+                        rec.cost = next.cost;
+                        switch (query) {
+                            .cost => {},
+                            .route => rec.prev = node.t,
+                            .routes => {
+                                rec.prev.clearRetainingCapacity();
+                                try rec.prev.append(allocator, node.t);
+                            },
+                            .all_routes => unreachable,
+                        }
                         try queue.push(allocator, next);
-                    } else if (next.cost == neighbor_record.cost and !neighbor_record.containsPrev(node.t)) {
-                        try neighbor_record.appendPrev(allocator, node.t);
+                    } else if (query == .routes) {
+                        if (next.cost == rec.cost and !rec.containsPrev(node.t)) {
+                            try rec.prev.append(allocator, node.t);
+                        }
                     }
                 }
             }
@@ -212,11 +235,9 @@ pub fn Implicit(
                     if (ends.count() > 0) {
                         var t = ends.keys()[0].t;
                         try route.append(allocator, t);
-                        var visit = visited.get(t).?;
-                        while (visit.len > 0) {
-                            t = visit.prev.?[0];
+                        while (visited.getPtr(t).?.prev) |p| {
+                            t = p;
                             try route.append(allocator, t);
-                            visit = visited.get(t).?;
                         }
                     }
                     return .{ .route = route };
@@ -232,6 +253,25 @@ pub fn Implicit(
                 },
                 .all_routes => unreachable,
             }
+        }
+
+        fn buildRoutesRecursive(
+            allocator: Allocator,
+            visited: Visited(.routes),
+            routes: *ArrayList(ArrayList(T)),
+            route_index: usize,
+            t: T,
+        ) !void {
+            try routes.items[route_index].append(allocator, t);
+            const prev = visited.get(t).?.prev.items;
+            if (prev.len == 0) return;
+            for (prev[1..]) |p| {
+                var new_route = try routes.items[route_index].clone(allocator);
+                errdefer new_route.deinit(allocator);
+                try routes.append(allocator, new_route);
+                try buildRoutesRecursive(allocator, visited, routes, routes.items.len - 1, p);
+            }
+            try buildRoutesRecursive(allocator, visited, routes, route_index, prev[0]);
         }
 
         fn freeRoutes(allocator: Allocator, routes: *ArrayList(ArrayList(T))) void {
@@ -285,25 +325,6 @@ pub fn Implicit(
                 }
             }
         };
-
-        fn buildRoutesRecursive(
-            allocator: Allocator,
-            visited: Visited,
-            routes: *ArrayList(ArrayList(T)),
-            route_index: usize,
-            t: T,
-        ) !void {
-            try routes.items[route_index].append(allocator, t);
-            const visit = visited.get(t).?;
-            if (visit.len == 0) return;
-            for (1..visit.len) |i| {
-                var new_route = try routes.items[route_index].clone(allocator);
-                errdefer new_route.deinit(allocator);
-                try routes.append(allocator, new_route);
-                try buildRoutesRecursive(allocator, visited, routes, routes.items.len - 1, visit.prev.?[i]);
-            }
-            try buildRoutesRecursive(allocator, visited, routes, route_index, visit.prev.?[0]);
-        }
     };
 }
 
