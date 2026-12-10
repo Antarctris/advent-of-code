@@ -102,7 +102,7 @@ ensure_env() {
     local reexeced=${AOC_ENV_LOADED:-}
     unset AOC_ENV_LOADED
     local t missing=()
-    for t in curl jq watchexec ${AOC_REQUIRES[@]+"${AOC_REQUIRES[@]}"}; do
+    for t in curl jq perl watchexec ${AOC_REQUIRES[@]+"${AOC_REQUIRES[@]}"}; do
         command -v "$t" >/dev/null || missing+=("$t")
     done
     ((${#missing[@]})) || return 0
@@ -348,18 +348,23 @@ day_of_path() { # path relative to the year dir -> day, if it belongs to one
 
 cmd_watch() {
     mkdir -p "$STATE"
+    # watchexec ignores the hangup when its pane or session goes away and would keep running
+    # as an orphan, still reacting to every save. With a parent-death signal it exits together
+    # with the pane's shell (Linux only, setpriv is part of util-linux).
+    local guard=()
+    if command -v setpriv >/dev/null; then guard=(setpriv --pdeathsig TERM); fi
     case ${1:-} in
         debug)
             local w args=()
             for w in ${AOC_WATCH[@]+"${AOC_WATCH[@]}"} input; do [[ -e $w ]] && args+=(-w "$w"); done
-            exec watchexec "${args[@]}" --no-discover-ignore \
+            exec ${guard[@]+"${guard[@]}"} watchexec "${args[@]}" --no-discover-ignore \
                 -i '**/4913' -i '**/*~' -i '**/*.sw?' -i '**/.*.tmp' \
                 --on-busy-update restart --emit-events-to file --clear --shell none \
                 -- "$AOC_SELF" "$YEAR" _changed
             ;;
         release)
             [[ -f $TRIGGER ]] || : >"$TRIGGER"
-            exec watchexec -w "$STATE" -f '**/release-trigger' --no-discover-ignore \
+            exec ${guard[@]+"${guard[@]}"} watchexec -w "$STATE" -f '**/release-trigger' --no-discover-ignore \
                 --on-busy-update restart --postpone --clear --shell none \
                 -- "$AOC_SELF" "$YEAR" _release
             ;;
@@ -402,13 +407,36 @@ cmd_changed() {
     if [[ -n $day ]]; then echo "$day" >"$STATE/day"; else day=$(sticky_day); fi
 
     echo cancel >"$TRIGGER"
-    if [[ -n $solution_saved ]]; then watch_fetch_input "$day"; fi
+    # Everything the cycle prints goes through safe_output, so debug prints of raw bytes
+    # cannot leave the pane in a broken terminal state.
+    rc=0
+    {
+        if [[ -n $solution_saved ]]; then watch_fetch_input "$day"; fi
+        debug_cycle "$day"
+    } 2>&1 | safe_output || rc=$?
+    return "$rc"
+}
+
+# Pane filter: passes everything through, but makes control bytes visible in caret notation
+# (ESC -> ^[), keeping only colour/cursor (CSI) sequences, tab, newline and carriage return.
+# Debug prints of raw bytes can contain e.g. ESC ] or ESC P, which start an escape string:
+# zellij then swallows all following output until a terminator, and the pane looks frozen.
+safe_output() {
+    perl -pe 'BEGIN { $| = 1 }
+        s/\e(?!\[[0-?]*[ -\/]*[@-~])/^[/g;
+        s/([\x00-\x08\x0b\x0c\x0e-\x1a\x1c-\x1f\x7f])/"^" . chr(ord($1) ^ 64)/ge'
+}
+
+# Tests -> debug build -> debug runs; triggers the release pane on success. It runs on the
+# left side of a pipeline in `||` context, where errexit is off: every step is checked.
+debug_cycle() {
+    local day=$1 p rc
     printf '\033[1;34mDay %d - TESTS\033[0m\n' "$day"
     with_timeout 30 aoc_test "$day" || { [[ $? == 124 ]] && printf '\033[31mTEST TIMEOUT\033[0m\n'; return 1; }
 
     [[ -f $(input_file "$day") ]] || { warn "no input for day $day"; return 0; }
     printf '\n\033[0;33mDEBUG BUILD\033[0m\n'
-    aoc_build_debug
+    aoc_build_debug || return 1
     for p in 1 2; do
         set +e
         ANSWER=$(timeout 60 "${AOC_CMD_DEBUG[@]}" "$day" "$p" "$(input_file "$day")")

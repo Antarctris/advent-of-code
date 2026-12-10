@@ -20,4 +20,15 @@ layout {
     pane size=1 borderless=true {
         plugin location="status-bar"
     }
+    // Without this, zellij uses the whole layout for new tabs, and every new tab starts
+    // another pair of watchers that run on each save.
+    new_tab_template {
+        pane size=1 borderless=true {
+            plugin location="tab-bar"
+        }
+        pane
+        pane size=1 borderless=true {
+            plugin location="status-bar"
+        }
+    }
 }

@@ -12,6 +12,7 @@
         packages = with pkgs; [
           curl
           jq
+          perl
           watchexec
         ];
       };
