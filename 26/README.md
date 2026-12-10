@@ -9,5 +9,6 @@
 | [Day 7: Lava Flows](src/solutions/day07.zig)                  |  ⭐⭐ |         2,817.99 |         2,610.56 |         2,878.92 |         2,594.19 |
 | [Day 8: Word Pass](src/solutions/day08.zig)                   |  ⭐⭐ |             1.25 |             1.13 |             2.51 |             2.44 |
 | [Day 9: Peaceful Parlor](src/solutions/day09.zig)             |  ⭐⭐ |         5,707.23 |         5,145.81 |         8,039.47 |         7,664.40 |
+| [Day 10: Icy Expanse](src/solutions/day10.zig)                |  ⭐⭐ |           447.08 |           410.54 |       822,206.50 |       743,211.85 |
 
 Times in µs of the solve only, as mean and minimum over all runs, measured inside the binary on the already loaded input (no process startup or input reading). Language: Zig 0.17.1.
