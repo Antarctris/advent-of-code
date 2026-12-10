@@ -1,5 +1,3 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
@@ -7,14 +5,6 @@ const Allocator = std.mem.Allocator;
 
 const util = @import("util");
 const grid = util.grid;
-const Solution = @import("./solution.zig");
-
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 12: Garden Groups";
-}
 
 pub fn part_one(allocator: Allocator, input: []const u8) ?u64 {
     return calculatePerimeterPrice(allocator, input, countEdges);

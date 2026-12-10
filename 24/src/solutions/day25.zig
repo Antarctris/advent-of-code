@@ -1,19 +1,9 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
-
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 25: Code Chronicle";
-}
 
 const Vec5 = @Vector(8, u8);
 const Vec5_Zero: Vec5 = @splat(0);

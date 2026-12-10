@@ -1,155 +1,425 @@
 {
-    "lang": "Zig",
+    "lang": "Zig 0.14.1",
     "results": [
         {
             "id": 1,
             "title": "Day 1: Historian Hysteria",
-            "part_one": 2.7901801466941833e-1,
-            "part_two": 2.8855100274086e-1
+            "part_one": {
+                "mean_ms": 0.22191347126691782,
+                "min_ms": 0.21262,
+                "stddev_ms": 0.007134791551617011,
+                "runs": 4507
+            },
+            "part_two": {
+                "mean_ms": 0.19246940030792906,
+                "min_ms": 0.184591,
+                "stddev_ms": 0.0046660662742909805,
+                "runs": 5196
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 2,
             "title": "Day 2: Red-Nosed Reports",
-            "part_one": 3.3615100383758545e-1,
-            "part_two": 4.125100076198578e-1
+            "part_one": {
+                "mean_ms": 0.2020587153535354,
+                "min_ms": 0.176717,
+                "stddev_ms": 0.007776976552291195,
+                "runs": 4950
+            },
+            "part_two": {
+                "mean_ms": 0.2482166192603619,
+                "min_ms": 0.228988,
+                "stddev_ms": 0.013342429348650394,
+                "runs": 4029
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 3,
             "title": "Day 3: Mull It Over",
-            "part_one": 8.990199863910675e-2,
-            "part_two": 7.158199697732925e-2
+            "part_one": {
+                "mean_ms": 0.07668631377961832,
+                "min_ms": 0.070545,
+                "stddev_ms": 0.009699382709726754,
+                "runs": 13041
+            },
+            "part_two": {
+                "mean_ms": 0.06909066526184887,
+                "min_ms": 0.061397,
+                "stddev_ms": 0.006491807372226867,
+                "runs": 14474
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 4,
             "title": "Day 4: Ceres Search",
-            "part_one": 1.3572299480438232e0,
-            "part_two": 3.5450899600982666e-1
+            "part_one": {
+                "mean_ms": 1.2327776403940893,
+                "min_ms": 1.181039,
+                "stddev_ms": 0.05045028472043896,
+                "runs": 812
+            },
+            "part_two": {
+                "mean_ms": 0.3263088946166395,
+                "min_ms": 0.311168,
+                "stddev_ms": 0.012488994813187848,
+                "runs": 3065
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 5,
             "title": "Day 5: Print Queue",
-            "part_one": 3.4066399931907654e-1,
-            "part_two": 4.5291900634765625e-1
+            "part_one": {
+                "mean_ms": 0.1818025006362476,
+                "min_ms": 0.15922,
+                "stddev_ms": 0.0255794137616233,
+                "runs": 5501
+            },
+            "part_two": {
+                "mean_ms": 0.3615771731742587,
+                "min_ms": 0.314741,
+                "stddev_ms": 0.017992620805914294,
+                "runs": 2766
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 6,
             "title": "Day 6: Guard Gallivant",
-            "part_one": 6.032320261001587e-1,
-            "part_two": 3.456240234375e2
+            "part_one": {
+                "mean_ms": 0.4377794778993437,
+                "min_ms": 0.382532,
+                "stddev_ms": 0.0324611143224718,
+                "runs": 2285
+            },
+            "part_two": {
+                "mean_ms": 380.4200656,
+                "min_ms": 358.137185,
+                "stddev_ms": 24.959020272393317,
+                "runs": 10
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 7,
             "title": "Day 7: Bridge Repair",
-            "part_one": 1.3845460414886475e0,
-            "part_two": 3.941194534301758e1
+            "part_one": {
+                "mean_ms": 1.5607792277691117,
+                "min_ms": 1.39358,
+                "stddev_ms": 0.12707175246219898,
+                "runs": 641
+            },
+            "part_two": {
+                "mean_ms": 44.316947347826094,
+                "min_ms": 41.438918,
+                "stddev_ms": 0.8268535586123483,
+                "runs": 23
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 8,
             "title": "Day 8: Resonant Collinearity",
-            "part_one": 4.3487998843193054e-1,
-            "part_two": 5.4094398021698e-1
+            "part_one": {
+                "mean_ms": 0.33286877004991744,
+                "min_ms": 0.315477,
+                "stddev_ms": 0.012597331284975075,
+                "runs": 3005
+            },
+            "part_two": {
+                "mean_ms": 0.40368719854721496,
+                "min_ms": 0.381596,
+                "stddev_ms": 0.015739449901430228,
+                "runs": 2478
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 9,
             "title": "Day 9: Disk Fragmenter",
-            "part_one": 1.376670002937317e-1,
-            "part_two": 7.110796356201172e1
+            "part_one": {
+                "mean_ms": 0.09647195803588621,
+                "min_ms": 0.087033,
+                "stddev_ms": 0.011958315760002058,
+                "runs": 10366
+            },
+            "part_two": {
+                "mean_ms": 89.7469315,
+                "min_ms": 88.013679,
+                "stddev_ms": 0.8793944178489292,
+                "runs": 12
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 10,
             "title": "Day 10: Hoof It",
-            "part_one": 2.7557700872421265e-1,
-            "part_two": 2.656019926071167e-1
+            "part_one": {
+                "mean_ms": 0.1799696426129217,
+                "min_ms": 0.166727,
+                "stddev_ms": 0.007582659957046429,
+                "runs": 5557
+            },
+            "part_two": {
+                "mean_ms": 0.1843504224884791,
+                "min_ms": 0.167069,
+                "stddev_ms": 0.009323703207884936,
+                "runs": 5425
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 11,
             "title": "Day 11: Plutonian Pebbles",
-            "part_one": 3.2872939109802246e0,
-            "part_two": 3.821089172363281e1
+            "part_one": {
+                "mean_ms": 1.697732933898304,
+                "min_ms": 1.522296,
+                "stddev_ms": 0.42309045053767963,
+                "runs": 590
+            },
+            "part_two": {
+                "mean_ms": 57.79758150000001,
+                "min_ms": 49.616274,
+                "stddev_ms": 12.969335533028328,
+                "runs": 18
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 12,
             "title": "Day 12: Garden Groups",
-            "part_one": 1.1299093246459961e1,
-            "part_two": 1.2569836616516113e1
+            "part_one": {
+                "mean_ms": 10.42081460416667,
+                "min_ms": 10.085551,
+                "stddev_ms": 0.31988443644723324,
+                "runs": 96
+            },
+            "part_two": {
+                "mean_ms": 12.82914994871795,
+                "min_ms": 12.276483,
+                "stddev_ms": 0.4911805994181967,
+                "runs": 78
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 13,
             "title": "Day 13: Claw Contraption",
-            "part_one": 1.3318699598312378e-1,
-            "part_two": 1.5060199797153473e-1
+            "part_one": {
+                "mean_ms": 0.08491586125498879,
+                "min_ms": 0.080205,
+                "stddev_ms": 0.004086372914152318,
+                "runs": 11777
+            },
+            "part_two": {
+                "mean_ms": 0.07868517050908805,
+                "min_ms": 0.067857,
+                "stddev_ms": 0.008982601288264582,
+                "runs": 12709
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 14,
             "title": "Day 14: Restroom Redoubt",
-            "part_one": 1.0139200091362e-1,
-            "part_two": 1.8705711364746094e2
+            "part_one": {
+                "mean_ms": 0.05620019141283562,
+                "min_ms": 0.050839,
+                "stddev_ms": 0.0035484325561912318,
+                "runs": 17794
+            },
+            "part_two": {
+                "mean_ms": 199.99970179999997,
+                "min_ms": 192.881838,
+                "stddev_ms": 3.850575965963905,
+                "runs": 10
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 15,
             "title": "Day 15: Warehouse Woes",
-            "part_one": 7.932779788970947e-1,
-            "part_two": 1.628896951675415e0
+            "part_one": {
+                "mean_ms": 0.7098723577004975,
+                "min_ms": 0.67977,
+                "stddev_ms": 0.02281386759529373,
+                "runs": 1409
+            },
+            "part_two": {
+                "mean_ms": 1.2415619168734486,
+                "min_ms": 1.057648,
+                "stddev_ms": 0.08426325105325644,
+                "runs": 806
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 16,
             "title": "Day 16: Reindeer Maze",
-            "part_one": 1.6157691955566406e1,
-            "part_two": 2.7547992706298828e1
+            "part_one": {
+                "mean_ms": 20.942675937499995,
+                "min_ms": 20.175628,
+                "stddev_ms": 1.0820570732605779,
+                "runs": 48
+            },
+            "part_two": {
+                "mean_ms": 21.125121895833335,
+                "min_ms": 20.032629,
+                "stddev_ms": 1.3846718745135036,
+                "runs": 48
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 17,
             "title": "Day 17: Chronospatial Computer",
-            "part_one": 5.522000137716532e-3,
-            "part_two": 8.010989379882812e1
+            "part_one": {
+                "mean_ms": 0.005597448008150759,
+                "min_ms": 0.005069,
+                "stddev_ms": 0.0016847380596748478,
+                "runs": 178653
+            },
+            "part_two": {
+                "mean_ms": 66.48597506249999,
+                "min_ms": 64.14564,
+                "stddev_ms": 4.463140233482766,
+                "runs": 16
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 18,
             "title": "Day 18: RAM Run",
-            "part_one": 1.6496659517288208e0,
-            "part_two": 1.4632994384765625e3
+            "part_one": {
+                "mean_ms": 1.6882241736930843,
+                "min_ms": 1.530682,
+                "stddev_ms": 0.1080605441625183,
+                "runs": 593
+            },
+            "part_two": {
+                "mean_ms": 1958.8543662,
+                "min_ms": 1860.203141,
+                "stddev_ms": 111.20457999498643,
+                "runs": 5
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 19,
             "title": "Day 19: Linen Layout",
-            "part_one": 1.981829833984375e1,
-            "part_two": 5.05294303894043e1
+            "part_one": {
+                "mean_ms": 20.886722854166663,
+                "min_ms": 19.878507,
+                "stddev_ms": 0.4182718864112776,
+                "runs": 48
+            },
+            "part_two": {
+                "mean_ms": 57.5594103888889,
+                "min_ms": 56.966124,
+                "stddev_ms": 0.5726914222898749,
+                "runs": 18
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 20,
             "title": "Day 20: Race Condition",
-            "part_one": 2.2468490600585938e0,
-            "part_two": 1.0568516540527344e2
+            "part_one": {
+                "mean_ms": 1.7334941126516459,
+                "min_ms": 1.674958,
+                "stddev_ms": 0.07215274883922017,
+                "runs": 577
+            },
+            "part_two": {
+                "mean_ms": 138.61020109999998,
+                "min_ms": 131.671515,
+                "stddev_ms": 3.296444735452002,
+                "runs": 10
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 21,
             "title": "Day 21: Keypad Conundrum",
-            "part_one": 1.617100089788437e-2,
-            "part_two": 2.0399000495672226e-2
+            "part_one": {
+                "mean_ms": 0.0044617003613971,
+                "min_ms": 0.003988,
+                "stddev_ms": 0.0005034842471676977,
+                "runs": 224130
+            },
+            "part_two": {
+                "mean_ms": 0.060384698267012815,
+                "min_ms": 0.052723,
+                "stddev_ms": 0.00600861886706157,
+                "runs": 16561
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 22,
             "title": "Day 22: Monkey Market",
-            "part_one": 1.076280403137207e1,
-            "part_two": 3.468866882324219e2
+            "part_one": {
+                "mean_ms": 9.625245201923077,
+                "min_ms": 9.596978,
+                "stddev_ms": 0.10935869749605989,
+                "runs": 104
+            },
+            "part_two": {
+                "mean_ms": 397.29663859999994,
+                "min_ms": 389.227137,
+                "stddev_ms": 8.518303421059947,
+                "runs": 10
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 23,
             "title": "Day 23: LAN Party",
-            "part_one": 1.1153810024261475e0,
-            "part_two": 4.840755310058594e2
+            "part_one": {
+                "mean_ms": 0.7114969985775252,
+                "min_ms": 0.660312,
+                "stddev_ms": 0.042104242229982866,
+                "runs": 1406
+            },
+            "part_two": {
+                "mean_ms": 536.8571658000001,
+                "min_ms": 518.4612,
+                "stddev_ms": 11.215379172905369,
+                "runs": 10
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 24,
             "title": "Day 24: Crossed Wires",
-            "part_one": 2.8307199478149414e-1,
-            "part_two": 4.662010073661804e-1
+            "part_one": {
+                "mean_ms": 0.2211667843874391,
+                "min_ms": 0.186866,
+                "stddev_ms": 0.022606106321899043,
+                "runs": 4522
+            },
+            "part_two": {
+                "mean_ms": 0.314239650015708,
+                "min_ms": 0.279193,
+                "stddev_ms": 0.012417678193683621,
+                "runs": 3183
+            },
+            "measured": "2026-12-10"
         },
         {
             "id": 25,
             "title": "Day 25: Code Chronicle",
-            "part_one": 3.5169801115989685e-1,
-            "part_two": null
+            "part_one": {
+                "mean_ms": 0.2508238786054683,
+                "min_ms": 0.23834,
+                "stddev_ms": 0.008678310447483528,
+                "runs": 3987
+            },
+            "part_two": null,
+            "measured": "2026-12-10"
         }
     ]
 }

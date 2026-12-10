@@ -1,5 +1,3 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
@@ -11,14 +9,6 @@ const dbg = builtin.mode == .Debug;
 
 const util = @import("util");
 const grid = util.grid;
-const Solution = @import("./solution.zig");
-
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 20: Race Condition";
-}
 
 const two_ps_cheats = blk: {
     var _array: [4]grid.Vec2 = undefined;

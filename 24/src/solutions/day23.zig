@@ -1,5 +1,3 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
@@ -10,14 +8,6 @@ const builtin = @import("builtin");
 const dbg = builtin.mode == .Debug;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
-
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 23: LAN Party";
-}
 
 pub fn part_one(allocator: Allocator, input: []const u8) ?u64 {
     var edges = std.StringHashMap(std.StringArrayHashMap(void)).init(allocator);

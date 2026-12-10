@@ -1,19 +1,9 @@
-const Self = @This();
-
 // imports
 const std = @import("std");
 const mem = std.mem;
 const Allocator = std.mem.Allocator;
 
 const util = @import("util");
-const Solution = @import("./solution.zig");
-
-// interface
-pub const solution: Solution = .{ .vtable = Solution.VTable.init(Self) };
-
-pub fn title() []const u8 {
-    return "Day 19: Linen Layout";
-}
 
 pub fn part_one(allocator: Allocator, input: []const u8) ?u64 {
     var line_iterator = mem.tokenizeScalar(u8, input, '\n');
