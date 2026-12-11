@@ -10,5 +10,6 @@
 | [Day 8: Word Pass](src/solutions/day08.zig)                   |  ⭐⭐ |             1.25 |             1.13 |             2.51 |             2.44 |
 | [Day 9: Peaceful Parlor](src/solutions/day09.zig)             |  ⭐⭐ |         5,707.23 |         5,145.81 |         8,039.47 |         7,664.40 |
 | [Day 10: Icy Expanse](src/solutions/day10.zig)                |  ⭐⭐ |           352.73 |           343.99 |       316,907.33 |       288,451.60 |
+| [Day 11: Sprawling Warehouse](src/solutions/day11.zig)        |  ⭐⭐ |            16.84 |            15.04 |     4,961,096.89 |     4,945,850.45 |
 
 Times in µs of the solve only, as mean and minimum over all runs, measured inside the binary on the already loaded input (no process startup or input reading). Language: Zig 0.17.1.
